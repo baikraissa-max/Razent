@@ -21,6 +21,7 @@ export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
   heroTitle: 'Marketplace Akun Game & Produk Digital',
   heroSubtitle:
     'Transaksi cepat dan aman untuk akun game pilihan, layanan top up, serta nomor virtual dengan verifikasi QRIS terpusat.',
+  heroImageUrl: HERO_SHOWCASE_IMAGE,
   announcementText: '',
   supportWhatsapp: '',
   supportEmail: 'support@razent.id',

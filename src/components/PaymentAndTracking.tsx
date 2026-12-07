@@ -394,7 +394,7 @@ export function PaymentPage({
           </div>
 
           {!settings.qrisEnabled ? (
-            <div className="rounded-xl bg-[#FF3030]/10 border border-[#FF3030]/35 p-6 text-center space-y-2">
+            <div className="rounded-xl bg-[#FF3030]/10 border border-[#FF3030]/30 p-6 text-center space-y-2">
               <AlertCircle className="w-8 h-8 text-[#FF3030] mx-auto" />
               <p className="text-sm font-semibold text-white">Metode QRIS Sedang Dinonaktifkan</p>
               <p className="text-xs text-[#A1A1AA]">
@@ -495,7 +495,7 @@ export function PaymentPage({
                     onClick={() => fileInputRef.current?.click()}
                     className="w-full border-2 border-dashed border-[#292929] hover:border-[#FF3030] rounded-2xl p-8 text-center space-y-3 transition-colors bg-[#090909]"
                   >
-                    <div className="w-12 h-12 rounded-2xl bg-[#FF3030]/15 text-[#FF3030] flex items-center justify-center mx-auto">
+                    <div className="w-12 h-12 rounded-2xl bg-[#FF3030]/10 text-[#FF3030] flex items-center justify-center mx-auto">
                       <ImagePlus className="w-6 h-6" />
                     </div>
                     <div>
@@ -542,7 +542,7 @@ export function PaymentPage({
                 )}
 
                 {fileError ? (
-                  <p className="text-xs text-[#FF3030] bg-[#FF3030]/10 border border-[#FF3030]/35 rounded-xl px-3.5 py-2.5">
+                  <p className="text-xs text-[#FF3030] bg-[#FF3030]/10 border border-[#FF3030]/30 rounded-xl px-3.5 py-2.5">
                     {fileError}
                   </p>
                 ) : null}
@@ -760,14 +760,14 @@ export function TrackingPage({
         <button
           type="submit"
           disabled={loading}
-          className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#FF3030] hover:bg-[#B51220] disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 min-h-[46px] transition-colors"
+          className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#FF3030] hover:bg-[#B51220] disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 min-h-[46px] transition-colors razent-glow-subtle"
         >
           <Search className="w-4 h-4" />
           <span>{loading ? 'Mencari Pesanan...' : 'Cek Status Pesanan'}</span>
         </button>
 
         {error ? (
-          <div className="rounded-xl bg-[#FF3030]/10 border border-[#FF3030]/35 px-4 py-3 text-sm text-[#FF3030]">
+          <div className="rounded-xl bg-[#FF3030]/10 border border-[#FF3030]/30 px-4 py-3 text-sm text-[#FF3030]">
             {error}
           </div>
         ) : null}
@@ -813,7 +813,7 @@ export function TrackingPage({
           </dl>
 
           {result.status === 'REJECTED' || result.status === 'CANCELLED' ? (
-            <div className="rounded-xl bg-[#FF3030]/10 border border-[#FF3030]/35 p-4 text-sm text-white">
+            <div className="rounded-xl bg-[#FF3030]/10 border border-[#FF3030]/30 p-4 text-sm text-white">
               Pesanan berstatus <strong>{getOrderStatusLabel(result.status)}</strong>. Silakan hubungi Admin melalui halaman Bantuan jika membutuhkan klarifikasi.
             </div>
           ) : (

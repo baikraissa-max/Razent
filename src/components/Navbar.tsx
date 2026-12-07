@@ -114,7 +114,7 @@ export function Navbar({
       {/* Fixed 4-Menu Mobile Bottom Navigation: Beranda | Produk | Pesanan | Akun */}
       <nav
         aria-label="Navigasi Bawah"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#090909]/95 backdrop-blur-md border-t border-[#292929] pb-safe"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#090909] border-t border-[#292929] pb-safe"
       >
         <div className="grid grid-cols-4 items-stretch h-16">
           {bottomTabs.map((tab) => {

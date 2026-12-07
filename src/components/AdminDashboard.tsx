@@ -63,7 +63,11 @@ import type {
 } from '../types';
 import { db, handleFirestoreError, OperationType, storage } from '../lib/firebase';
 import { compressImageForUpload, safeFetchJson } from '../lib/http';
-import { DEFAULT_CATEGORIES, DEFAULT_WHATSAPP_TEMPLATE } from '../lib/demoData';
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_WHATSAPP_TEMPLATE,
+  HERO_SHOWCASE_IMAGE,
+} from '../lib/demoData';
 import {
   formatDateTime,
   formatIDR,
@@ -185,6 +189,9 @@ export function AdminDashboard({
     publicSettings.heroTitle || 'Marketplace Akun Game & Produk Digital'
   );
   const [heroSubtitle, setHeroSubtitle] = useState(publicSettings.heroSubtitle || '');
+  const [heroImageUrl, setHeroImageUrl] = useState(
+    publicSettings.heroImageUrl || HERO_SHOWCASE_IMAGE
+  );
   const [announcementText, setAnnouncementText] = useState(publicSettings.announcementText || '');
   const [supportWhatsapp, setSupportWhatsapp] = useState(publicSettings.supportWhatsapp);
   const [supportEmail, setSupportEmail] = useState(publicSettings.supportEmail);
@@ -196,6 +203,7 @@ export function AdminDashboard({
   const [savingSettings, setSavingSettings] = useState(false);
 
   const qrisFileRef = useRef<HTMLInputElement | null>(null);
+  const heroFileRef = useRef<HTMLInputElement | null>(null);
   const productFileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -207,6 +215,7 @@ export function AdminDashboard({
     setTagline(publicSettings.tagline);
     setHeroTitle(publicSettings.heroTitle || 'Marketplace Akun Game & Produk Digital');
     setHeroSubtitle(publicSettings.heroSubtitle || '');
+    setHeroImageUrl(publicSettings.heroImageUrl || HERO_SHOWCASE_IMAGE);
     setAnnouncementText(publicSettings.announcementText || '');
     setSupportWhatsapp(publicSettings.supportWhatsapp);
     setSupportEmail(publicSettings.supportEmail);
@@ -803,6 +812,7 @@ export function AdminDashboard({
       tagline: tagline.trim().slice(0, 160),
       heroTitle: heroTitle.trim().slice(0, 140),
       heroSubtitle: heroSubtitle.trim().slice(0, 300),
+      heroImageUrl: heroImageUrl.trim().slice(0, 1000) || HERO_SHOWCASE_IMAGE,
       announcementText: announcementText.trim().slice(0, 200),
       supportWhatsapp: supportWhatsapp.trim().slice(0, 30),
       supportEmail: supportEmail.trim().slice(0, 120),
@@ -899,7 +909,7 @@ export function AdminDashboard({
   if (!user) {
     return (
       <div className="razent-card rounded-2xl p-8 sm:p-10 max-w-md mx-auto text-center space-y-6">
-        <div className="w-14 h-14 rounded-2xl bg-[#FF3030]/15 border border-[#FF3030]/35 text-[#FF3030] flex items-center justify-center mx-auto">
+        <div className="w-14 h-14 rounded-2xl bg-[#FF3030]/10 border border-[#FF3030]/30 text-[#FF3030] flex items-center justify-center mx-auto">
           <ShieldCheck className="w-7 h-7" />
         </div>
         <div className="space-y-2">
@@ -912,7 +922,7 @@ export function AdminDashboard({
         <button
           type="button"
           onClick={onLoginGoogle}
-          className="w-full py-3.5 px-5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 min-h-[48px] transition-colors razent-glow-subtle"
+          className="w-full py-3.5 px-5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 min-h-[48px] transition-colors"
         >
           <LogIn className="w-4 h-4" />
           <span>Masuk dengan Google</span>
@@ -924,7 +934,7 @@ export function AdminDashboard({
   if (!isAdminUser) {
     return (
       <div className="razent-card rounded-2xl p-8 sm:p-10 max-w-md mx-auto text-center space-y-5 border-[#FF3030]/40">
-        <div className="w-14 h-14 rounded-2xl bg-[#FF3030]/15 border border-[#FF3030]/35 text-[#FF3030] flex items-center justify-center mx-auto">
+        <div className="w-14 h-14 rounded-2xl bg-[#FF3030]/10 border border-[#FF3030]/30 text-[#FF3030] flex items-center justify-center mx-auto">
           <ShieldAlert className="w-7 h-7" />
         </div>
         <div className="space-y-2">
@@ -937,7 +947,7 @@ export function AdminDashboard({
         <button
           type="button"
           onClick={onLogout}
-          className="px-5 py-2.5 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white text-sm font-medium inline-flex items-center gap-2"
+          className="px-5 py-2.5 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white text-sm font-medium inline-flex items-center gap-2 min-h-[42px] transition-colors"
         >
           <LogOut className="w-4 h-4" />
           <span>Logout</span>
@@ -1034,7 +1044,7 @@ export function AdminDashboard({
             <button
               type="button"
               onClick={() => setActiveTab('verification')}
-              className="px-3.5 py-2 rounded-xl bg-[#FF3030]/15 border border-[#FF3030]/40 text-[#FF3030] text-xs font-semibold"
+              className="px-3.5 py-2 rounded-xl bg-[#FF3030]/10 border border-[#FF3030]/40 text-[#FF3030] text-xs font-semibold min-h-[40px] transition-colors hover:bg-[#FF3030]/20"
             >
               {pendingVerificationOrders.length} Menunggu Verifikasi
             </button>
@@ -1042,7 +1052,7 @@ export function AdminDashboard({
           <button
             type="button"
             onClick={onLogout}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-xs font-medium text-[#A1A1AA] hover:text-white min-h-[40px]"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-xs font-medium text-[#A1A1AA] hover:text-white min-h-[40px] transition-colors"
           >
             <LogOut className="w-4 h-4" />
             <span>Logout</span>
@@ -1204,7 +1214,7 @@ export function AdminDashboard({
                     <button
                       type="button"
                       onClick={handleInitDefaultCategories}
-                      className="px-4 py-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white text-xs font-semibold min-h-[40px]"
+                      className="px-4 py-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white text-xs font-semibold min-h-[40px] transition-colors"
                     >
                       Inisialisasi 8 Kategori Utama
                     </button>
@@ -1215,7 +1225,7 @@ export function AdminDashboard({
                       setActiveTab('products');
                       openNewProductForm();
                     }}
-                    className="px-4 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold min-h-[40px]"
+                    className="px-4 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold min-h-[40px] transition-colors"
                   >
                     + Tambah Produk Baru
                   </button>
@@ -1252,7 +1262,7 @@ export function AdminDashboard({
                             setAdminNotesDraft(o.adminNotes || '');
                             setActiveTab('orders');
                           }}
-                          className="w-full text-left py-3 flex items-center justify-between gap-3 hover:bg-[#090909]/60 px-2 rounded-lg transition-colors"
+                          className="w-full text-left py-3 flex items-center justify-between gap-3 hover:bg-[#090909]/70 px-2 rounded-lg transition-colors"
                         >
                           <div className="min-w-0">
                             <p className="font-mono-tabular text-xs font-semibold text-white truncate">
@@ -1323,7 +1333,7 @@ export function AdminDashboard({
                 <button
                   type="button"
                   onClick={openNewProductForm}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold min-h-[42px]"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold min-h-[42px] transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Tambah Produk</span>
@@ -1363,7 +1373,7 @@ export function AdminDashboard({
                         <button
                           type="button"
                           onClick={() => void handleToggleProductAvailability(p)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-medium border ${
+                          className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
                             p.isAvailable
                               ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
                               : 'border-[#FF3030]/40 bg-[#FF3030]/10 text-[#FF3030]'
@@ -1376,7 +1386,7 @@ export function AdminDashboard({
                           type="button"
                           onClick={() => openEditProductForm(p)}
                           aria-label="Edit produk"
-                          className="p-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white"
+                          className="p-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white transition-colors"
                         >
                           <Edit3 className="w-4 h-4" />
                         </button>
@@ -1384,7 +1394,7 @@ export function AdminDashboard({
                           type="button"
                           onClick={() => handleDeleteProduct(p)}
                           aria-label="Hapus produk"
-                          className="p-2 rounded-xl bg-[#FF3030]/10 hover:bg-[#FF3030]/20 border border-[#FF3030]/30 text-[#FF3030]"
+                          className="p-2 rounded-xl bg-[#FF3030]/10 hover:bg-[#FF3030]/20 border border-[#FF3030]/30 text-[#FF3030] transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1414,7 +1424,7 @@ export function AdminDashboard({
                     setCImageUrl('/src/assets/images/hero_gaming_showcase_1796618706283.jpg');
                     setShowCatForm(true);
                   }}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold min-h-[42px]"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold min-h-[42px] transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Tambah Kategori</span>
@@ -1451,14 +1461,14 @@ export function AdminDashboard({
                           setCActive(cat.isActive);
                           setShowCatForm(true);
                         }}
-                        className="p-2 rounded-lg bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white"
+                        className="p-2 rounded-lg bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white transition-colors"
                       >
                         <Edit3 className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteCategory(cat)}
-                        className="p-2 rounded-lg bg-[#FF3030]/10 hover:bg-[#FF3030]/20 text-[#FF3030]"
+                        className="p-2 rounded-lg bg-[#FF3030]/10 hover:bg-[#FF3030]/20 border border-[#FF3030]/30 text-[#FF3030] transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1474,7 +1484,7 @@ export function AdminDashboard({
             <div className="space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold text-white">Manajemen Stok Produk</h2>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   {(
                     [
                       { id: 'ALL', label: `Semua (${products.length})` },
@@ -1489,7 +1499,7 @@ export function AdminDashboard({
                       key={f.id}
                       type="button"
                       onClick={() => setStockFilter(f.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium border ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
                         stockFilter === f.id
                           ? 'bg-[#FF3030] border-[#FF3030] text-white'
                           : 'bg-[#151515] border-[#292929] text-[#A1A1AA] hover:text-white'
@@ -1525,7 +1535,7 @@ export function AdminDashboard({
                           <button
                             type="button"
                             onClick={() => void handleAdjustStock(p, -1)}
-                            className="w-7 h-7 rounded hover:bg-[#1f1f1f] text-white font-bold"
+                            className="w-7 h-7 rounded hover:bg-[#1f1f1f] text-white font-bold transition-colors"
                           >
                             -
                           </button>
@@ -1535,14 +1545,14 @@ export function AdminDashboard({
                           <button
                             type="button"
                             onClick={() => void handleAdjustStock(p, 1)}
-                            className="w-7 h-7 rounded hover:bg-[#1f1f1f] text-white font-bold"
+                            className="w-7 h-7 rounded hover:bg-[#1f1f1f] text-white font-bold transition-colors"
                           >
                             +
                           </button>
                           <button
                             type="button"
                             onClick={() => void handleAdjustStock(p, 5)}
-                            className="px-2 h-7 rounded hover:bg-[#1f1f1f] text-[#A1A1AA] hover:text-white"
+                            className="px-2 h-7 rounded hover:bg-[#1f1f1f] text-[#A1A1AA] hover:text-white transition-colors"
                           >
                             +5
                           </button>
@@ -1551,7 +1561,7 @@ export function AdminDashboard({
                         <button
                           type="button"
                           onClick={() => void handleToggleProductAvailability(p)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-medium border ${
+                          className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
                             p.isAvailable && p.stock > 0
                               ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
                               : 'border-[#FF3030]/40 bg-[#FF3030]/10 text-[#FF3030]'
@@ -1579,7 +1589,7 @@ export function AdminDashboard({
                     value={orderSearch}
                     onChange={(e) => setOrderSearch(e.target.value)}
                     placeholder="Cari ID, nama, Gmail..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#151515] border border-[#292929] text-xs text-white focus:border-[#FF3030] focus:outline-none"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#151515] border border-[#292929] text-xs text-white placeholder:text-[#A1A1AA] focus:border-[#FF3030] focus:outline-none"
                   />
                 </div>
               </div>
@@ -1621,7 +1631,7 @@ export function AdminDashboard({
                 <div className="razent-card rounded-2xl overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-[#292929] text-xs text-[#A1A1AA] bg-[#090909]/60">
+                      <thead className="border-b border-[#292929] text-xs text-[#A1A1AA] bg-[#151515]">
                         <tr>
                           <th className="py-3.5 px-4 font-medium">ID Transaksi</th>
                           <th className="py-3.5 px-4 font-medium">Pembeli</th>
@@ -1632,7 +1642,7 @@ export function AdminDashboard({
                       </thead>
                       <tbody className="divide-y divide-[#292929]">
                         {filteredOrders.map((order) => (
-                          <tr key={order.orderId} className="hover:bg-[#090909]/40">
+                          <tr key={order.orderId} className="hover:bg-[#090909]/60 transition-colors">
                             <td className="py-3.5 px-4 font-mono-tabular text-xs font-semibold text-white whitespace-nowrap">
                               {order.orderId}
                             </td>
@@ -1661,7 +1671,7 @@ export function AdminDashboard({
                                   setSelectedOrder(order);
                                   setAdminNotesDraft(order.adminNotes || '');
                                 }}
-                                className="px-3 py-1.5 rounded-lg bg-[#090909] hover:bg-[#FF3030] border border-[#292929] text-white text-xs font-medium transition-colors"
+                                className="px-3 py-1.5 rounded-lg bg-[#090909] hover:bg-[#FF3030] border border-[#292929] hover:border-[#FF3030] text-white hover:text-white text-xs font-medium transition-colors"
                               >
                                 Detail
                               </button>
@@ -1728,7 +1738,7 @@ export function AdminDashboard({
                           <button
                             type="button"
                             onClick={() => void updateOrderState(o, 'PAID', 'VERIFIED', o.adminNotes || '', true)}
-                            className="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-semibold inline-flex items-center gap-1"
+                            className="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Setujui</span>
@@ -1738,7 +1748,7 @@ export function AdminDashboard({
                             onClick={() =>
                               void updateOrderState(o, 'REJECTED', 'REJECTED', 'Bukti transfer tidak sesuai mutasi QRIS')
                             }
-                            className="px-3 py-2 rounded-xl bg-[#FF3030]/15 hover:bg-[#FF3030]/25 border border-[#FF3030]/35 text-[#FF3030] text-xs font-semibold inline-flex items-center gap-1"
+                            className="px-3 py-2 rounded-xl bg-[#FF3030]/10 hover:bg-[#FF3030]/20 border border-[#FF3030]/30 text-[#FF3030] text-xs font-semibold inline-flex items-center gap-1 transition-colors"
                           >
                             <XCircle className="w-3.5 h-3.5" />
                             <span>Tolak</span>
@@ -1749,7 +1759,7 @@ export function AdminDashboard({
                               setSelectedOrder(o);
                               setAdminNotesDraft(o.adminNotes || '');
                             }}
-                            className="px-3 py-2 rounded-xl bg-[#090909] border border-[#292929] text-white text-xs font-medium"
+                            className="px-3 py-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white text-xs font-medium transition-colors"
                           >
                             Detail
                           </button>
@@ -1818,7 +1828,7 @@ export function AdminDashboard({
                 <div className="razent-card rounded-2xl overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-[#292929] text-xs text-[#A1A1AA] bg-[#090909]/60">
+                      <thead className="border-b border-[#292929] text-xs text-[#A1A1AA] bg-[#151515]">
                         <tr>
                           <th className="py-3.5 px-4 font-medium">Nama Pelanggan</th>
                           <th className="py-3.5 px-4 font-medium">Gmail / WhatsApp</th>
@@ -1828,7 +1838,7 @@ export function AdminDashboard({
                       </thead>
                       <tbody className="divide-y divide-[#292929]">
                         {mergedCustomers.map((c) => (
-                          <tr key={c.key} className="hover:bg-[#090909]/40">
+                          <tr key={c.key} className="hover:bg-[#090909]/60 transition-colors">
                             <td className="py-3.5 px-4">
                               <div className="flex items-center gap-2.5">
                                 {c.photoUrl ? (
@@ -1881,7 +1891,7 @@ export function AdminDashboard({
                     value={historySearch}
                     onChange={(e) => setHistorySearch(e.target.value)}
                     placeholder="Cari ID atau produk..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#151515] border border-[#292929] text-xs text-white focus:border-[#FF3030] focus:outline-none"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#151515] border border-[#292929] text-xs text-white placeholder:text-[#A1A1AA] focus:border-[#FF3030] focus:outline-none"
                   />
                 </div>
               </div>
@@ -1993,7 +2003,7 @@ export function AdminDashboard({
                   <button
                     type="button"
                     onClick={() => qrisFileRef.current?.click()}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-xs font-semibold text-white inline-flex items-center justify-center gap-2"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-xs font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     <Upload className="w-4 h-4" />
                     <span>Upload / Ganti Gambar QRIS</span>
@@ -2017,7 +2027,7 @@ export function AdminDashboard({
                       value={qrisImageUrl}
                       onChange={(e) => setQrisImageUrl(e.target.value)}
                       placeholder="https://..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-xs font-mono-tabular text-[#A1A1AA]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-xs font-mono-tabular text-[#A1A1AA] focus:border-[#FF3030] focus:outline-none"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -2032,7 +2042,7 @@ export function AdminDashboard({
                   <button
                     type="submit"
                     disabled={savingSettings}
-                    className="px-5 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold min-h-[44px]"
+                    className="px-5 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold min-h-[44px] transition-colors"
                   >
                     {savingSettings ? 'Menyimpan...' : 'Simpan Pengaturan QRIS'}
                   </button>
@@ -2144,7 +2154,7 @@ export function AdminDashboard({
                 <button
                   type="submit"
                   disabled={savingSettings}
-                  className="px-5 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold min-h-[44px]"
+                  className="px-5 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold min-h-[44px] transition-colors"
                 >
                   {savingSettings ? 'Menyimpan...' : 'Simpan Pengaturan WhatsApp'}
                 </button>
@@ -2164,8 +2174,8 @@ export function AdminDashboard({
                         key={n.id}
                         className={`rounded-xl p-3.5 border flex items-start justify-between gap-3 ${
                           n.isRead
-                            ? 'bg-[#090909]/60 border-[#292929]'
-                            : 'bg-[#FF3030]/10 border-[#FF3030]/35'
+                            ? 'bg-[#090909] border-[#292929]'
+                            : 'bg-[#FF3030]/10 border-[#FF3030]/30'
                         }`}
                       >
                         <div className="space-y-1 min-w-0">
@@ -2179,7 +2189,7 @@ export function AdminDashboard({
                           <button
                             type="button"
                             onClick={() => void updateDoc(doc(db, 'notifications', n.id), { isRead: true })}
-                            className="px-2.5 py-1 rounded-lg bg-[#090909] border border-[#292929] text-xs text-white shrink-0 inline-flex items-center gap-1"
+                            className="px-2.5 py-1 rounded-lg bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-xs text-white shrink-0 inline-flex items-center gap-1 transition-colors"
                           >
                             <Check className="w-3.5 h-3.5" />
                             <span>Dibaca</span>
@@ -2247,6 +2257,74 @@ export function AdminDashboard({
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-sm text-white focus:border-[#FF3030] focus:outline-none"
                   />
                 </div>
+                <div className="sm:col-span-2 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs text-[#A1A1AA]">
+                      Gambar Banner Hero Beranda
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setHeroImageUrl(HERO_SHOWCASE_IMAGE)}
+                      className="text-xs text-[#FF3030] hover:underline"
+                    >
+                      Reset Default
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center bg-[#090909] border border-[#292929] rounded-xl p-3.5">
+                    <div className="sm:col-span-5 aspect-[16/10] rounded-lg overflow-hidden bg-[#151515] border border-[#292929]">
+                      <img
+                        src={heroImageUrl.trim() || HERO_SHOWCASE_IMAGE}
+                        alt="Pratinjau Banner Hero"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="sm:col-span-7 space-y-2.5">
+                      <input
+                        ref={heroFileRef}
+                        type="file"
+                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!f) return;
+                          void uploadAdminImage(f, 'hero')
+                            .then((url) => {
+                              setHeroImageUrl(url);
+                              onNotify(
+                                'success',
+                                'Gambar Banner Diunggah',
+                                'Klik Simpan Pengaturan Website untuk menerapkan.'
+                              );
+                            })
+                            .catch((err) =>
+                              onNotify(
+                                'error',
+                                'Upload Banner Gagal',
+                                err instanceof Error ? err.message : String(err)
+                              )
+                            );
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => heroFileRef.current?.click()}
+                        className="w-full py-2.5 px-4 rounded-xl bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-xs font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors"
+                      >
+                        <Upload className="w-4 h-4" />
+                        <span>Upload / Ganti Gambar Banner</span>
+                      </button>
+                      <input
+                        type="text"
+                        value={heroImageUrl}
+                        onChange={(e) => setHeroImageUrl(e.target.value)}
+                        placeholder="https://... atau path aset"
+                        className="w-full px-3 py-2 rounded-lg bg-[#151515] border border-[#292929] text-xs font-mono-tabular text-[#A1A1AA] focus:border-[#FF3030] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
                 <div className="sm:col-span-2 space-y-1.5">
                   <label className="block text-xs text-[#A1A1AA]">
                     Banner Pengumuman Atas (kosongkan jika tidak dipakai)
@@ -2256,7 +2334,7 @@ export function AdminDashboard({
                     value={announcementText}
                     onChange={(e) => setAnnouncementText(e.target.value)}
                     placeholder="Contoh: Promo Akhir Pekan · Verifikasi QRIS aktif hingga 23:00 WIB"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-sm text-white focus:border-[#FF3030] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-sm text-white placeholder:text-[#A1A1AA] focus:border-[#FF3030] focus:outline-none"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -2282,7 +2360,7 @@ export function AdminDashboard({
               <button
                 type="submit"
                 disabled={savingSettings}
-                className="px-5 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold min-h-[44px]"
+                className="px-5 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold min-h-[44px] transition-colors"
               >
                 {savingSettings ? 'Menyimpan...' : 'Simpan Pengaturan Website'}
               </button>
@@ -2303,7 +2381,7 @@ export function AdminDashboard({
               <button
                 type="button"
                 onClick={() => setSelectedOrder(null)}
-                className="p-2 rounded-xl bg-[#090909] border border-[#292929] text-[#A1A1AA] hover:text-white"
+                className="p-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-[#A1A1AA] hover:text-white transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2374,7 +2452,7 @@ export function AdminDashboard({
                 value={adminNotesDraft}
                 onChange={(e) => setAdminNotesDraft(e.target.value)}
                 placeholder="Catatan internal atau alasan jika ditolak..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-sm text-white focus:border-[#FF3030] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-sm text-white placeholder:text-[#A1A1AA] focus:border-[#FF3030] focus:outline-none"
               />
             </div>
 
@@ -2384,7 +2462,7 @@ export function AdminDashboard({
                 onClick={() =>
                   void updateOrderState(selectedOrder, 'PAID', 'VERIFIED', adminNotesDraft, true)
                 }
-                className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Verifikasi & Setujui</span>
@@ -2394,7 +2472,7 @@ export function AdminDashboard({
                 onClick={() =>
                   void updateOrderState(selectedOrder, 'PROCESSING', 'VERIFIED', adminNotesDraft)
                 }
-                className="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 text-xs font-semibold"
+                className="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 text-xs font-semibold transition-colors"
               >
                 Tandai Diproses
               </button>
@@ -2403,7 +2481,7 @@ export function AdminDashboard({
                 onClick={() =>
                   void updateOrderState(selectedOrder, 'DELIVERED', 'VERIFIED', adminNotesDraft)
                 }
-                className="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold"
+                className="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition-colors"
               >
                 Tandai Terkirim
               </button>
@@ -2412,7 +2490,7 @@ export function AdminDashboard({
                 onClick={() =>
                   void updateOrderState(selectedOrder, 'COMPLETED', 'VERIFIED', adminNotesDraft)
                 }
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold"
+                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
               >
                 Selesaikan Pesanan
               </button>
@@ -2426,7 +2504,7 @@ export function AdminDashboard({
                     adminNotesDraft || 'Bukti pembayaran tidak valid'
                   )
                 }
-                className="px-3.5 py-2 rounded-xl bg-[#FF3030]/15 hover:bg-[#FF3030]/25 border border-[#FF3030]/40 text-[#FF3030] text-xs font-semibold inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-[#FF3030]/10 hover:bg-[#FF3030]/20 border border-[#FF3030]/40 text-[#FF3030] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
                 <XCircle className="w-4 h-4" />
                 <span>Tolak</span>
@@ -2437,7 +2515,7 @@ export function AdminDashboard({
               <button
                 type="button"
                 onClick={() => void handleNotifyBuyerStatus(selectedOrder)}
-                className="px-4 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>Kirim Update WA API</span>
@@ -2450,7 +2528,7 @@ export function AdminDashboard({
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white text-xs font-medium inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
               >
                 <span>Buka WhatsApp Manual</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -2474,7 +2552,7 @@ export function AdminDashboard({
               <button
                 type="button"
                 onClick={() => setShowProductForm(false)}
-                className="p-2 rounded-xl bg-[#090909] border border-[#292929] text-[#A1A1AA] hover:text-white"
+                className="p-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-[#A1A1AA] hover:text-white transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2572,7 +2650,7 @@ export function AdminDashboard({
                   <button
                     type="button"
                     onClick={() => productFileRef.current?.click()}
-                    className="px-3.5 py-2 rounded-xl bg-[#090909] border border-[#292929] text-xs text-white"
+                    className="px-3.5 py-2 rounded-xl bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-xs text-white transition-colors"
                   >
                     Upload
                   </button>
@@ -2633,14 +2711,14 @@ export function AdminDashboard({
               <button
                 type="button"
                 onClick={() => setShowProductForm(false)}
-                className="px-4 py-2 rounded-xl bg-[#090909] border border-[#292929] text-xs font-medium text-[#A1A1AA] hover:text-white"
+                className="px-4 py-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-xs font-medium text-[#A1A1AA] hover:text-white transition-colors"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={savingProduct}
-                className="px-5 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold"
+                className="px-5 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold transition-colors"
               >
                 {savingProduct ? 'Menyimpan...' : 'Simpan Produk'}
               </button>
@@ -2663,7 +2741,7 @@ export function AdminDashboard({
               <button
                 type="button"
                 onClick={() => setShowCatForm(false)}
-                className="p-2 rounded-xl bg-[#090909] border border-[#292929] text-[#A1A1AA] hover:text-white"
+                className="p-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-[#A1A1AA] hover:text-white transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2685,7 +2763,7 @@ export function AdminDashboard({
                   rows={2}
                   value={cDesc}
                   onChange={(e) => setCDesc(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#090909] border border-[#292929] text-sm text-white focus:border-[#FF3030] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-sm text-white focus:border-[#FF3030] focus:outline-none"
                 />
               </div>
               <div className="space-y-1">
@@ -2721,14 +2799,14 @@ export function AdminDashboard({
               <button
                 type="button"
                 onClick={() => setShowCatForm(false)}
-                className="px-4 py-2 rounded-xl bg-[#090909] border border-[#292929] text-xs text-[#A1A1AA]"
+                className="px-4 py-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-xs text-[#A1A1AA] hover:text-white transition-colors"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={savingCat}
-                className="px-5 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold"
+                className="px-5 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold transition-colors"
               >
                 {savingCat ? 'Menyimpan...' : 'Simpan'}
               </button>
@@ -2747,7 +2825,7 @@ export function AdminDashboard({
             type="button"
             onClick={() => setLightboxUrl('')}
             aria-label="Tutup pratinjau"
-            className="absolute top-5 right-5 p-2.5 rounded-xl bg-[#151515] border border-[#292929] text-white"
+            className="absolute top-5 right-5 p-2.5 rounded-xl bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-white transition-colors"
           >
             <X className="w-5 h-5" />
           </button>

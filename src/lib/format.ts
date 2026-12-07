@@ -81,15 +81,15 @@ export function getOrderStatusLabel(status: OrderStatus): string {
 export function getOrderStatusTone(status: OrderStatus): string {
   switch (status) {
     case 'WAITING_PAYMENT':
-      return 'text-amber-300 border-amber-500/30 bg-amber-500/10';
+      return 'text-amber-300 border-amber-400/30 bg-amber-500/10';
     case 'WAITING_VERIFICATION':
-      return 'text-orange-300 border-orange-500/30 bg-orange-500/10';
+      return 'text-orange-300 border-orange-400/30 bg-orange-500/10';
     case 'PAID':
     case 'PROCESSING':
-      return 'text-sky-300 border-sky-500/30 bg-sky-500/10';
+      return 'text-sky-300 border-sky-400/30 bg-sky-500/10';
     case 'DELIVERED':
     case 'COMPLETED':
-      return 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10';
+      return 'text-emerald-300 border-emerald-400/30 bg-emerald-500/10';
     case 'REJECTED':
     case 'CANCELLED':
       return 'text-[#FF3030] border-[#FF3030]/35 bg-[#FF3030]/10';
@@ -106,6 +106,19 @@ export function getPaymentStatusLabel(status: PaymentStatus): string {
       return 'Pembayaran Berhasil';
     case 'REJECTED':
       return 'Pembayaran Ditolak';
+  }
+}
+
+export function getPaymentStatusTone(status: PaymentStatus): string {
+  switch (status) {
+    case 'UNPAID':
+      return 'text-amber-300';
+    case 'PENDING_VERIFICATION':
+      return 'text-orange-300';
+    case 'VERIFIED':
+      return 'text-emerald-300';
+    case 'REJECTED':
+      return 'text-[#FF3030]';
   }
 }
 

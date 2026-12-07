@@ -977,6 +977,7 @@ export function createApiApp(): Express {
       const tagline = String(pub.tagline || '').trim().slice(0, 160);
       const heroTitle = String(pub.heroTitle || '').trim().slice(0, 140);
       const heroSubtitle = String(pub.heroSubtitle || '').trim().slice(0, 300);
+      const heroImageUrl = String(pub.heroImageUrl || '').trim().slice(0, 1000);
       const announcementText = String(pub.announcementText || '').trim().slice(0, 200);
       const supportWhatsapp = String(pub.supportWhatsapp || '').trim().slice(0, 30);
       const supportEmail = String(pub.supportEmail || '').trim().slice(0, 120);
@@ -1001,6 +1002,7 @@ export function createApiApp(): Express {
           tagline,
           heroTitle,
           heroSubtitle,
+          heroImageUrl,
           announcementText,
           supportWhatsapp,
           supportEmail,

@@ -30,24 +30,24 @@ export function ProductCard({ product, onSelect, onBuyNow }: ProductCardProps) {
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-[#111111] text-[#A1A1AA] p-3">
+          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-[#090909] text-[#A1A1AA] p-3">
             <Gamepad2 className="w-7 h-7 text-[#FF3030]" />
             <span className="text-[11px] font-medium text-center text-white line-clamp-1">
               {product.categoryName}
             </span>
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#090909]/80 via-transparent to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
 
-        {/* Compact EightStore-inspired Price Overlay Chip */}
-        <div className="absolute bottom-2 left-2 px-2 py-1 rounded-lg bg-[#090909]/90 border border-[#292929] backdrop-blur-sm">
+        {/* Price Overlay Tag */}
+        <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-[#090909]/90 border border-[#292929]">
           <span className="font-mono-tabular text-xs sm:text-sm font-bold text-white">
             {formatIDR(product.price)}
           </span>
         </div>
       </button>
 
-      <div className="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
+      <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2.5">
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-1.5 text-[11px]">
             <span className="text-[#FF3030] font-medium truncate">
@@ -66,7 +66,7 @@ export function ProductCard({ product, onSelect, onBuyNow }: ProductCardProps) {
           </button>
         </div>
 
-        <div className="space-y-2 pt-1.5 border-t border-[#292929]">
+        <div className="space-y-2 pt-2 border-t border-[#292929]">
           <div className="flex items-center justify-between text-[11px] font-mono-tabular text-[#A1A1AA]">
             <span className={inStock ? 'text-emerald-400 font-medium' : 'text-[#FF3030] font-medium'}>
               {inStock ? `Stok: ${product.stock}` : 'Habis'}
@@ -78,7 +78,7 @@ export function ProductCard({ product, onSelect, onBuyNow }: ProductCardProps) {
             <button
               type="button"
               onClick={() => onSelect(product)}
-              className="py-2 px-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white text-xs font-medium transition-colors min-h-[38px]"
+              className="py-2 px-2 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white text-xs font-medium transition-colors min-h-[40px]"
             >
               Detail
             </button>
@@ -86,7 +86,7 @@ export function ProductCard({ product, onSelect, onBuyNow }: ProductCardProps) {
               type="button"
               disabled={!inStock}
               onClick={() => onBuyNow(product)}
-              className="py-2 px-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] disabled:opacity-40 text-white text-xs font-semibold transition-colors min-h-[38px] inline-flex items-center justify-center gap-1"
+              className="py-2 px-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] disabled:opacity-40 text-white text-xs font-semibold transition-colors min-h-[40px] inline-flex items-center justify-center gap-1"
             >
               <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
               <span>Beli</span>

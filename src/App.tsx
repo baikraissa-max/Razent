@@ -721,7 +721,7 @@ function RazentApp() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 pb-24 md:pb-14">
         {catalogError ? (
-          <div className="mb-6 rounded-2xl bg-[#FF3030]/10 border border-[#FF3030]/35 px-4 py-3 text-sm text-[#FF3030]">
+          <div className="mb-6 rounded-2xl bg-[#FF3030]/10 border border-[#FF3030]/40 px-4 py-3 text-sm text-[#FF3030]">
             {catalogError}
           </div>
         ) : null}
@@ -921,7 +921,7 @@ function RazentApp() {
         ) : null}
       </main>
 
-      {/* Black & Red Storefront Footer */}
+      {/* Professional Storefront Footer */}
       <footer className="border-t border-[#292929] bg-[#090909] pb-24 md:pb-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs text-[#A1A1AA]">
           <div className="space-y-2.5">

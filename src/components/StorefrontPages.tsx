@@ -51,8 +51,47 @@ import {
   getOrderStatusLabel,
   getOrderStatusTone,
   getPaymentStatusLabel,
+  getPaymentStatusTone,
 } from '../lib/format';
 import { ProductCard } from './ProductCard';
+
+function SafeThumb({
+  src,
+  alt,
+  className = 'w-full h-full object-cover',
+  fallbackClassName = 'w-full h-full flex items-center justify-center bg-[#090909]',
+  iconClassName = 'w-5 h-5 text-[#FF3030]',
+}: {
+  src?: string;
+  alt: string;
+  className?: string;
+  fallbackClassName?: string;
+  iconClassName?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) {
+    return (
+      <div className={fallbackClassName}>
+        <Gamepad2 className={iconClassName} />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={className}
+    />
+  );
+}
 
 export function HomePage({
   categories,
@@ -96,7 +135,7 @@ export function HomePage({
   return (
     <div className="space-y-10 sm:space-y-14">
       {settings.announcementText ? (
-        <div className="razent-card rounded-xl px-4 py-2.5 text-xs sm:text-sm text-white flex items-center justify-between gap-3 border-[#FF3030]/40">
+        <div className="razent-card rounded-xl px-4 py-2.5 text-xs sm:text-sm text-white flex items-center justify-between gap-3 border-[#FF3030]/30">
           <span>{settings.announcementText}</span>
         </div>
       ) : null}
@@ -104,15 +143,15 @@ export function HomePage({
       {/* 2. Hero Banner */}
       <section>
         <div className="razent-card-elevated rounded-2xl sm:rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-7 p-5 sm:p-8 lg:p-11 flex flex-col justify-center gap-5">
-            <div className="space-y-2.5">
+          <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center gap-6">
+            <div className="space-y-3">
               <p className="text-xs font-semibold tracking-wider uppercase text-[#FF3030]">
                 {settings.storeName || 'RAZENT.ID'}
               </p>
-              <h1 className="font-display text-2xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-white leading-[1.12]">
+              <h1 className="font-display text-2xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-white leading-[1.15]">
                 {settings.heroTitle || 'Marketplace Akun Game & Produk Digital'}
               </h1>
-              <p className="text-xs sm:text-sm lg:text-base text-[#A1A1AA] leading-relaxed max-w-xl">
+              <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-xl">
                 {settings.heroSubtitle ||
                   'Akun game terkurasi, layanan top up cepat, dan nomor virtual OTP dengan pembayaran QRIS terverifikasi manual.'}
               </p>
@@ -125,7 +164,7 @@ export function HomePage({
                   onSelectCategory('all');
                   onNavigate('catalog');
                 }}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold transition-colors min-h-[44px] razent-glow-subtle"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold transition-colors min-h-[46px] razent-glow"
               >
                 <span>Lihat Produk</span>
                 <ArrowRight className="w-4 h-4" />
@@ -133,50 +172,50 @@ export function HomePage({
               <button
                 type="button"
                 onClick={() => onNavigate('tracking')}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white text-sm font-medium transition-colors min-h-[44px]"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white text-sm font-medium transition-colors min-h-[46px]"
               >
                 Lacak Pesanan
               </button>
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative min-h-[190px] sm:min-h-[260px] lg:min-h-full bg-[#090909]">
-            <img
-              src={HERO_SHOWCASE_IMAGE}
+          <div className="lg:col-span-5 relative h-52 sm:h-64 lg:h-auto lg:min-h-full bg-[#090909]">
+            <SafeThumb
+              src={settings.heroImageUrl?.trim() || HERO_SHOWCASE_IMAGE}
               alt="RAZENT.ID Digital Gaming Showcase"
-              referrerPolicy="no-referrer"
               className="w-full h-full object-cover lg:absolute lg:inset-0"
+              iconClassName="w-10 h-10 text-[#FF3030]"
             />
-            <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-l from-transparent via-[#090909]/25 to-[#151515]/85 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-l from-transparent via-black/30 to-[#151515]/95 pointer-events-none" />
           </div>
         </div>
       </section>
 
-      {/* 3. Search Bar (EightStore placement below Hero) */}
+      {/* 3. Search Bar */}
       <section aria-label="Pencarian Produk">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             onSearchSubmit(searchQuery);
           }}
-          className="flex items-center gap-2.5"
+          className="flex items-center gap-2 p-2 rounded-2xl bg-[#151515] border border-[#292929] focus-within:border-[#FF3030] transition-colors"
         >
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#A1A1AA] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Cari akun MLBB, Free Fire, Robux, PUBG, Top Up, atau Nokos..."
               aria-label="Cari produk"
-              className="w-full pl-11 pr-10 py-3 rounded-2xl bg-[#151515] border border-[#292929] text-sm text-white placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#FF3030] transition-colors min-h-[48px]"
+              className="w-full pl-10 pr-8 py-2.5 rounded-xl bg-transparent text-sm text-white placeholder:text-[#A1A1AA] focus:outline-none min-h-[42px]"
             />
             {searchQuery ? (
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
                 aria-label="Hapus pencarian"
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA] hover:text-white"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#A1A1AA] hover:text-white"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -184,7 +223,7 @@ export function HomePage({
           </div>
           <button
             type="submit"
-            className="px-5 py-3 rounded-2xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold min-h-[48px] shrink-0 transition-colors"
+            className="px-4 sm:px-5 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold min-h-[42px] shrink-0 transition-colors"
           >
             Cari
           </button>
@@ -192,7 +231,7 @@ export function HomePage({
       </section>
 
       {/* 4. Kategori Produk (8 Categories) */}
-      <section className="space-y-4">
+      <section className="space-y-3.5">
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-lg sm:text-2xl font-bold text-white">Kategori Produk</h2>
@@ -209,7 +248,7 @@ export function HomePage({
           </button>
         </div>
 
-        {/* Mobile Horizontal Category Scroller (EightStore rhythm) + Desktop Grid */}
+        {/* Mobile Horizontal Category Scroller + Desktop Grid */}
         <div className="flex md:grid md:grid-cols-4 gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar pb-1">
           {categories.map((cat) => (
             <button
@@ -219,13 +258,12 @@ export function HomePage({
                 onSelectCategory(cat.id);
                 onNavigate('catalog');
               }}
-              className="group razent-card hover:border-[#FF3030] rounded-2xl p-2.5 sm:p-3 text-left transition-colors flex items-center gap-3 shrink-0 min-w-[175px] md:min-w-0"
+              className="group razent-card hover:border-[#FF3030]/60 rounded-2xl p-2.5 sm:p-3 text-left transition-colors flex items-center gap-3 shrink-0 min-w-[168px] md:min-w-0"
             >
-              <div className="w-11 h-11 rounded-xl overflow-hidden bg-[#090909] border border-[#292929] shrink-0">
-                <img
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden bg-[#090909] border border-[#292929] shrink-0">
+                <SafeThumb
                   src={cat.imageUrl}
                   alt={cat.name}
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
@@ -382,7 +420,7 @@ export function HomePage({
             const Icon = feat.icon;
             return (
               <div key={feat.title} className="razent-card rounded-2xl p-5 space-y-2.5">
-                <div className="w-10 h-10 rounded-xl bg-[#FF3030]/15 border border-[#FF3030]/30 text-[#FF3030] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-[#FF3030]/10 border border-[#FF3030]/30 text-[#FF3030] flex items-center justify-center">
                   <Icon className="w-5 h-5" />
                 </div>
                 <h3 className="text-sm font-semibold text-white">{feat.title}</h3>
@@ -631,7 +669,7 @@ function SubmitReviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="razent-card-elevated rounded-2xl max-w-md w-full p-6 space-y-5">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold text-white">Tulis Ulasan Terverifikasi</h3>
@@ -699,7 +737,7 @@ function SubmitReviewModal({
                 value={buyerAlias}
                 onChange={(e) => setBuyerAlias(e.target.value)}
                 placeholder="Contoh: Rizky P."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-sm text-white"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-sm text-white focus:border-[#FF3030] focus:outline-none"
               />
             </div>
             <div className="space-y-1.5">
@@ -730,7 +768,7 @@ function SubmitReviewModal({
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="Ceritakan pengalaman transaksi Anda..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-sm text-white"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-sm text-white focus:border-[#FF3030] focus:outline-none"
               />
             </div>
             {error ? <p className="text-xs text-[#FF3030]">{error}</p> : null}
@@ -815,7 +853,7 @@ export function CatalogPage({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Cari produk..."
-              className="w-full sm:w-56 pl-10 pr-4 py-2.5 rounded-xl bg-[#151515] border border-[#292929] text-sm text-white placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#FF3030] min-h-[42px]"
+              className="w-full sm:w-56 pl-10 pr-4 py-2.5 rounded-xl bg-[#151515] border border-[#292929] text-sm text-white placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#FF3030] min-h-[44px]"
             />
           </div>
           <div className="grid grid-cols-2 gap-2.5">
@@ -825,7 +863,7 @@ export function CatalogPage({
                 setPriceFilter(e.target.value as 'all' | 'under50' | '50to200' | 'above200')
               }
               aria-label="Filter harga"
-              className="px-3 py-2.5 rounded-xl bg-[#151515] border border-[#292929] text-xs sm:text-sm text-white focus:outline-none focus:border-[#FF3030] min-h-[42px]"
+              className="px-3 py-2.5 rounded-xl bg-[#151515] border border-[#292929] text-xs sm:text-sm text-white focus:outline-none focus:border-[#FF3030] min-h-[44px]"
             >
               <option value="all">Semua Harga</option>
               <option value="under50">&lt; Rp 50.000</option>
@@ -838,7 +876,7 @@ export function CatalogPage({
                 setSortBy(e.target.value as 'newest' | 'price-asc' | 'price-desc' | 'sold-desc')
               }
               aria-label="Urutkan produk"
-              className="px-3 py-2.5 rounded-xl bg-[#151515] border border-[#292929] text-xs sm:text-sm text-white focus:outline-none focus:border-[#FF3030] min-h-[42px]"
+              className="px-3 py-2.5 rounded-xl bg-[#151515] border border-[#292929] text-xs sm:text-sm text-white focus:outline-none focus:border-[#FF3030] min-h-[44px]"
             >
               <option value="newest">Terbaru</option>
               <option value="price-asc">Termurah</option>
@@ -925,7 +963,7 @@ export function CatalogPage({
               setPriceFilter('all');
               onSelectCategory('all');
             }}
-            className="mt-1 px-4 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold"
+            className="mt-1 px-4 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold min-h-[40px]"
           >
             Reset Filter
           </button>
@@ -977,16 +1015,16 @@ export function CategoriesPage({
                 onSelectCategory(cat.id);
                 onNavigate('catalog');
               }}
-              className="group razent-card hover:border-[#FF3030] rounded-2xl overflow-hidden text-left flex flex-col transition-all"
+              className="group razent-card hover:border-[#FF3030]/60 rounded-2xl overflow-hidden text-left flex flex-col transition-all"
             >
               <div className="aspect-[16/9] w-full bg-[#090909] overflow-hidden relative">
-                <img
+                <SafeThumb
                   src={cat.imageUrl}
                   alt={cat.name}
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                  iconClassName="w-7 h-7 text-[#FF3030]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#151515] via-[#151515]/30 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#151515] via-[#151515]/30 to-transparent pointer-events-none" />
               </div>
               <div className="p-4 space-y-1">
                 <div className="flex items-center justify-between gap-2">
@@ -1032,7 +1070,7 @@ export function ProductDetailPage({
         <button
           type="button"
           onClick={onBack}
-          className="px-4 py-2 rounded-xl bg-[#FF3030] text-white text-sm font-semibold"
+          className="px-4 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold min-h-[44px]"
         >
           Kembali ke Katalog
         </button>
@@ -1075,11 +1113,11 @@ export function ProductDetailPage({
           {/* Galeri Foto + Deskripsi */}
           <div className="lg:col-span-7 space-y-4">
             <div className="razent-card rounded-2xl overflow-hidden aspect-[4/3] bg-[#090909]">
-              <img
+              <SafeThumb
                 src={currentImg}
                 alt={product.name}
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
+                iconClassName="w-10 h-10 text-[#FF3030]"
               />
             </div>
 
@@ -1096,10 +1134,9 @@ export function ProductDetailPage({
                         : 'border-[#292929] opacity-65 hover:opacity-100'
                     }`}
                   >
-                    <img
+                    <SafeThumb
                       src={imgUrl}
                       alt={`${product.name} ${idx + 1}`}
-                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
                   </button>
@@ -1219,7 +1256,7 @@ export function ProductDetailPage({
                 type="button"
                 disabled={!inStock}
                 onClick={() => onBuyNow(product, qty)}
-                className="w-full py-3 px-4 rounded-xl bg-[#FF3030] hover:bg-[#B51220] disabled:opacity-40 text-white text-sm font-semibold transition-colors min-h-[46px] razent-glow-subtle"
+                className="w-full py-3 px-4 rounded-xl bg-[#FF3030] hover:bg-[#B51220] disabled:opacity-40 text-white text-sm font-semibold transition-colors min-h-[46px]"
               >
                 {inStock ? 'Beli Sekarang' : 'Stok Habis'}
               </button>
@@ -1286,7 +1323,7 @@ export function CartPage({
           <button
             type="button"
             onClick={onBrowseCatalog}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold transition-colors min-h-[44px]"
           >
             Buka Katalog
           </button>
@@ -1299,12 +1336,13 @@ export function CartPage({
                 key={product.id}
                 className="razent-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-4"
               >
-                <img
-                  src={product.imageUrl}
-                  alt={product.name}
-                  referrerPolicy="no-referrer"
-                  className="w-full sm:w-24 h-36 sm:h-20 rounded-xl object-cover bg-[#090909] shrink-0"
-                />
+                <div className="w-full sm:w-24 h-36 sm:h-20 rounded-xl overflow-hidden bg-[#090909] border border-[#292929] shrink-0">
+                  <SafeThumb
+                    src={product.imageUrl}
+                    alt={product.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
                 <div className="flex-1 min-w-0 space-y-1">
                   <p className="text-xs text-[#FF3030] font-semibold">
                     {product.categoryName}
@@ -1370,7 +1408,7 @@ export function CartPage({
             <button
               type="button"
               onClick={onCheckout}
-              className="w-full py-3.5 px-5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold transition-colors min-h-[48px] razent-glow-subtle"
+              className="w-full py-3.5 px-5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold transition-colors min-h-[48px]"
             >
               Lanjut ke Checkout
             </button>
@@ -1462,7 +1500,7 @@ export function CheckoutPage({
         <button
           type="button"
           onClick={onBackToCart}
-          className="px-5 py-2.5 rounded-xl bg-[#FF3030] text-white text-sm font-semibold"
+          className="px-5 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold min-h-[44px]"
         >
           Kembali ke Keranjang
         </button>
@@ -1565,7 +1603,7 @@ export function CheckoutPage({
           </div>
 
           {formError ? (
-            <p className="text-sm text-[#FF3030] bg-[#FF3030]/10 border border-[#FF3030]/35 rounded-xl px-4 py-3">
+            <p className="text-sm text-[#FF3030] bg-[#FF3030]/10 border border-[#FF3030]/30 rounded-xl px-4 py-3">
               {formError}
             </p>
           ) : null}
@@ -1578,12 +1616,14 @@ export function CheckoutPage({
             {items.map(({ product, quantity }) => (
               <div key={product.id} className="pt-3 first:pt-0 flex items-center justify-between gap-3 text-sm">
                 <div className="flex items-center gap-3 min-w-0">
-                  <img
-                    src={product.imageUrl}
-                    alt={product.name}
-                    referrerPolicy="no-referrer"
-                    className="w-12 h-10 rounded-lg object-cover bg-[#090909] shrink-0"
-                  />
+                  <div className="w-12 h-10 rounded-lg overflow-hidden bg-[#090909] border border-[#292929] shrink-0">
+                    <SafeThumb
+                      src={product.imageUrl}
+                      alt={product.name}
+                      className="w-full h-full object-cover"
+                      iconClassName="w-4 h-4 text-[#FF3030]"
+                    />
+                  </div>
                   <div className="min-w-0">
                     <p className="font-medium text-white line-clamp-1">{product.name}</p>
                     <p className="text-xs text-[#A1A1AA] mt-0.5 font-mono-tabular">
@@ -1616,7 +1656,7 @@ export function CheckoutPage({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3.5 px-5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] disabled:opacity-50 text-white text-sm font-semibold transition-colors min-h-[48px] razent-glow-subtle"
+            className="w-full py-3.5 px-5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] disabled:opacity-50 text-white text-sm font-semibold transition-colors min-h-[48px]"
           >
             {submitting ? 'Memvalidasi & Membuat Pesanan...' : 'Buat Pesanan & Bayar QRIS'}
           </button>
@@ -1809,7 +1849,7 @@ export function HistoryPage({
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="ID Pesanan / Username Game"
             aria-label="Cari ID Pesanan atau Username Game"
-            className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-[#151515] border border-[#292929] text-sm text-white placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#FF3030] min-h-[44px]"
+            className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-[#151515] border border-[#292929] text-sm text-white placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#FF3030] min-h-[44px]"
           />
           {searchTerm ? (
             <button
@@ -1829,14 +1869,14 @@ export function HistoryPage({
             onClick={() => void handleRefresh()}
             aria-label="Perbarui status pesanan"
             title="Perbarui status pesanan"
-            className="w-11 h-11 rounded-2xl bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-white flex items-center justify-center shrink-0 transition-colors"
+            className="w-11 h-11 rounded-xl bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-white flex items-center justify-center shrink-0 transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-[#FF3030]' : ''}`} />
           </button>
         ) : null}
       </div>
 
-      {/* Primary Status Pills: Semua, Terkirim (+ Diproses, Menunggu) */}
+      {/* Primary Status Filters: Semua, Terkirim, Diproses, Menunggu */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
         {(
           [
@@ -1852,7 +1892,7 @@ export function HistoryPage({
             onClick={() => setStatusFilter(pill.id)}
             className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors min-h-[38px] ${
               statusFilter === pill.id
-                ? 'bg-[#FF3030]/15 border-[#FF3030] text-[#FF3030]'
+                ? 'bg-[#FF3030]/15 border-[#FF3030] text-white'
                 : 'bg-[#151515] border-[#292929] text-[#A1A1AA] hover:text-white'
             }`}
           >
@@ -1869,7 +1909,7 @@ export function HistoryPage({
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label="Filter kategori pesanan"
-            className="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-[#151515] border border-[#292929] text-xs sm:text-sm text-white focus:outline-none focus:border-[#FF3030] min-h-[42px]"
+            className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#151515] border border-[#292929] text-xs sm:text-sm text-white focus:outline-none focus:border-[#FF3030] min-h-[42px]"
           >
             <option value="ALL">Kategori: Semua</option>
             {availableCategoryNames.map((name) => (
@@ -1886,7 +1926,7 @@ export function HistoryPage({
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value as 'ALL' | 'TODAY' | '7D' | '30D')}
             aria-label="Filter tanggal pesanan"
-            className="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-[#151515] border border-[#292929] text-xs sm:text-sm text-white focus:outline-none focus:border-[#FF3030] min-h-[42px]"
+            className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#151515] border border-[#292929] text-xs sm:text-sm text-white focus:outline-none focus:border-[#FF3030] min-h-[42px]"
           >
             <option value="ALL">Tanggal: Semua</option>
             <option value="TODAY">Hari Ini</option>
@@ -1896,9 +1936,9 @@ export function HistoryPage({
         </div>
       </div>
 
-      {/* Screenshot Notice Callout */}
-      <div className="rounded-2xl bg-[#FF3030]/10 border border-[#FF3030]/25 px-4 py-3 flex items-center gap-3 text-xs sm:text-sm">
-        <AlertCircle className="w-5 h-5 text-[#FF3030] shrink-0" />
+      {/* Account Lookup Callout */}
+      <div className="rounded-2xl bg-[#151515] border border-[#FF3030]/30 px-4 py-3 flex items-center gap-3 text-xs sm:text-sm">
+        <AlertCircle className="w-4 h-4 text-[#FF3030] shrink-0" />
         <p className="text-[#E4E4E7] leading-snug flex-1">
           Tidak dapat menemukan pesanan? Cek email akun yang digunakan.{' '}
           <button
@@ -1925,7 +1965,7 @@ export function HistoryPage({
             <button
               type="button"
               onClick={onLoginGoogle}
-              className="px-5 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 min-h-[42px]"
+              className="px-5 py-2.5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 min-h-[44px]"
             >
               <LogIn className="w-4 h-4" />
               <span>Masuk dengan Google</span>
@@ -1933,7 +1973,7 @@ export function HistoryPage({
             <button
               type="button"
               onClick={() => onNavigate('tracking')}
-              className="px-5 py-2.5 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white text-xs sm:text-sm font-medium min-h-[42px]"
+              className="px-5 py-2.5 rounded-xl bg-[#090909] hover:bg-[#1f1f1f] border border-[#292929] text-white text-xs sm:text-sm font-medium min-h-[44px]"
             >
               Lacak ID Pesanan
             </button>
@@ -1959,7 +1999,7 @@ export function HistoryPage({
                 setCategoryFilter('ALL');
                 setDateFilter('ALL');
               }}
-              className="px-4 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold"
+              className="px-4 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold min-h-[40px]"
             >
               Reset Filter
             </button>
@@ -1967,14 +2007,14 @@ export function HistoryPage({
             <button
               type="button"
               onClick={() => onNavigate('catalog')}
-              className="px-4 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold"
+              className="px-4 py-2 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-xs font-semibold min-h-[40px]"
             >
               Lihat Produk
             </button>
           )}
         </div>
       ) : (
-        <div className="space-y-3.5">
+        <div className="space-y-3">
           {filteredSessions.map((s) => {
             const firstItem = s.items[0];
             const thumb = resolveThumb(s);
@@ -1985,25 +2025,25 @@ export function HistoryPage({
               <article
                 key={s.orderId}
                 onClick={() => setDetailSession(s)}
-                className="razent-card hover:border-[#FF3030]/70 rounded-2xl overflow-hidden cursor-pointer transition-colors"
+                className="razent-card hover:border-[#FF3030]/60 rounded-2xl overflow-hidden cursor-pointer transition-colors"
               >
-                {/* Red Header Bar (Category/Game left · Date & Time right) */}
-                <div className="bg-[#B51220] px-4 py-2.5 flex items-center justify-between gap-3">
-                  <span className="text-xs sm:text-sm font-semibold text-white truncate">
+                {/* Red Header Bar */}
+                <div className="bg-[#B51220] px-3.5 sm:px-4 py-2 flex items-center justify-between gap-3 text-white">
+                  <span className="text-xs font-semibold truncate">
                     {firstItem?.categoryName || 'Produk Digital'}
                   </span>
-                  <span className="font-mono-tabular text-[11px] sm:text-xs text-white/90 whitespace-nowrap shrink-0">
+                  <span className="font-mono-tabular text-[11px] text-white/90 whitespace-nowrap shrink-0">
                     {formatCardDate(s.createdAtIso)}
                   </span>
                 </div>
 
                 {/* Buyer Row + Status Badge */}
-                <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-2">
+                <div className="px-3.5 sm:px-4 pt-2.5 pb-1.5 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <div className="w-5 h-5 rounded-full bg-[#090909] border border-[#292929] flex items-center justify-center shrink-0">
                       <User className="w-3 h-3 text-[#A1A1AA]" />
                     </div>
-                    <span className="text-xs sm:text-sm font-medium text-white truncate">
+                    <span className="text-xs font-medium text-[#D4D4D8] truncate">
                       {buyerDisplay}
                     </span>
                   </div>
@@ -2016,27 +2056,23 @@ export function HistoryPage({
                   </span>
                 </div>
 
-                {/* Product Row (Thumbnail + Uppercase sublabel + Product Name + Price right) */}
-                <div className="px-4 py-2.5 flex items-center justify-between gap-3">
+                {/* Product Row (SafeThumb + Clear Hierarchy + Price & Payment Status) */}
+                <div className="px-3.5 sm:px-4 py-2 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className="w-14 h-14 rounded-xl overflow-hidden bg-[#090909] border border-[#292929] shrink-0 flex items-center justify-center">
-                      {thumb ? (
-                        <img
-                          src={thumb}
-                          alt={firstItem?.productName || s.orderId}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <Gamepad2 className="w-6 h-6 text-[#FF3030]" />
-                      )}
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden bg-[#090909] border border-[#292929] shrink-0 flex items-center justify-center">
+                      <SafeThumb
+                        src={thumb}
+                        alt={firstItem?.productName || s.orderId}
+                        className="w-full h-full object-cover"
+                        iconClassName="w-5 h-5 text-[#FF3030]"
+                      />
                     </div>
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#A1A1AA] truncate">
                         {firstItem?.categoryName || 'ORDER'}
                         {s.items.length > 1 ? ` · +${s.items.length - 1} item` : ''}
                       </p>
-                      <h3 className="text-sm sm:text-base font-semibold text-white truncate">
+                      <h3 className="text-sm font-semibold text-white truncate">
                         {firstItem ? `${firstItem.quantity}× ${firstItem.productName}` : s.orderId}
                       </h3>
                       <p className="font-mono-tabular text-[11px] text-[#A1A1AA] truncate">
@@ -2045,13 +2081,18 @@ export function HistoryPage({
                     </div>
                   </div>
 
-                  <span className="font-mono-tabular text-sm sm:text-base font-bold text-white shrink-0">
-                    {formatIDR(s.totalAmount)}
-                  </span>
+                  <div className="text-right shrink-0 space-y-0.5">
+                    <p className="font-mono-tabular text-sm sm:text-base font-bold text-white">
+                      {formatIDR(s.totalAmount)}
+                    </p>
+                    <p className={`text-[11px] font-medium ${getPaymentStatusTone(s.paymentStatus)}`}>
+                      {getPaymentStatusLabel(s.paymentStatus)}
+                    </p>
+                  </div>
                 </div>
 
                 {/* Dashed Divider + Contextual Info & Action Button */}
-                <div className="mx-4 border-t border-dashed border-[#292929] py-3 flex items-center justify-between gap-3">
+                <div className="mx-3.5 sm:mx-4 border-t border-dashed border-[#292929] py-2.5 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 min-w-0 text-xs text-[#A1A1AA]">
                     <Star className="w-3.5 h-3.5 text-[#FF3030] shrink-0" />
                     <span className="line-clamp-2">{prompt.text}</span>
@@ -2068,7 +2109,7 @@ export function HistoryPage({
                         setDetailSession(s);
                       }
                     }}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 min-h-[36px] transition-colors ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 min-h-[38px] transition-colors ${
                       s.status === 'WAITING_PAYMENT' ||
                       s.status === 'DELIVERED' ||
                       s.status === 'COMPLETED'
@@ -2087,7 +2128,7 @@ export function HistoryPage({
 
       {/* Order Detail Modal */}
       {detailSession ? (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="razent-card-elevated rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 my-8">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -2118,7 +2159,10 @@ export function HistoryPage({
                 {getOrderStatusLabel(detailSession.status)}
               </span>
               <span className="px-2.5 py-1 rounded-lg bg-[#090909] border border-[#292929] text-xs text-[#A1A1AA]">
-                Pembayaran: {getPaymentStatusLabel(detailSession.paymentStatus)}
+                Pembayaran:{' '}
+                <span className={getPaymentStatusTone(detailSession.paymentStatus)}>
+                  {getPaymentStatusLabel(detailSession.paymentStatus)}
+                </span>
               </span>
             </div>
 
@@ -2181,7 +2225,7 @@ export function HistoryPage({
                   onClick={() => setProofZoomUrl(detailSession.proofUrl || '')}
                   className="block w-full rounded-xl overflow-hidden border border-[#292929] bg-[#090909] max-h-48"
                 >
-                  <img
+                  <SafeThumb
                     src={detailSession.proofUrl}
                     alt={`Bukti ${detailSession.orderId}`}
                     className="w-full max-h-48 object-contain"
@@ -2388,7 +2432,7 @@ export function ProfilePage({
   if (!user) {
     return (
       <div className="razent-card rounded-2xl p-7 sm:p-10 max-w-md mx-auto text-center space-y-6">
-        <div className="w-14 h-14 rounded-2xl bg-[#FF3030]/15 border border-[#FF3030]/35 text-[#FF3030] flex items-center justify-center mx-auto">
+        <div className="w-14 h-14 rounded-2xl bg-[#FF3030]/10 border border-[#FF3030]/30 text-[#FF3030] flex items-center justify-center mx-auto">
           <User className="w-7 h-7" />
         </div>
         <div className="space-y-2">
@@ -2401,7 +2445,7 @@ export function ProfilePage({
         <button
           type="button"
           onClick={onLoginGoogle}
-          className="w-full py-3.5 px-5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 min-h-[48px] transition-colors razent-glow-subtle"
+          className="w-full py-3.5 px-5 rounded-xl bg-[#FF3030] hover:bg-[#B51220] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 min-h-[48px] transition-colors"
         >
           <LogIn className="w-4 h-4" />
           <span>Masuk dengan Google</span>
@@ -2519,7 +2563,7 @@ export function ProfilePage({
         <button
           type="button"
           onClick={() => onNavigate('history')}
-          className="razent-card hover:border-[#FF3030] rounded-2xl p-4 text-left space-y-1 transition-colors"
+          className="razent-card hover:border-[#FF3030]/60 rounded-2xl p-4 text-left space-y-1 transition-colors"
         >
           <p className="text-sm font-semibold text-white">Riwayat Pesanan</p>
           <p className="text-xs text-[#A1A1AA]">Lihat semua pesanan akun Anda</p>
@@ -2527,7 +2571,7 @@ export function ProfilePage({
         <button
           type="button"
           onClick={() => onNavigate('tracking')}
-          className="razent-card hover:border-[#FF3030] rounded-2xl p-4 text-left space-y-1 transition-colors"
+          className="razent-card hover:border-[#FF3030]/60 rounded-2xl p-4 text-left space-y-1 transition-colors"
         >
           <p className="text-sm font-semibold text-white">Lacak Pesanan</p>
           <p className="text-xs text-[#A1A1AA]">Pantau progres dengan ID Transaksi</p>
@@ -2535,7 +2579,7 @@ export function ProfilePage({
         <button
           type="button"
           onClick={() => onNavigate('support')}
-          className="razent-card hover:border-[#FF3030] rounded-2xl p-4 text-left space-y-1 transition-colors"
+          className="razent-card hover:border-[#FF3030]/60 rounded-2xl p-4 text-left space-y-1 transition-colors"
         >
           <p className="text-sm font-semibold text-white">Bantuan</p>
           <p className="text-xs text-[#A1A1AA]">Kontak admin WhatsApp & FAQ</p>

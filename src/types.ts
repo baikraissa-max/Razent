@@ -154,6 +154,7 @@ export interface PublicSettings {
   tagline: string;
   heroTitle?: string;
   heroSubtitle?: string;
+  heroImageUrl?: string;
   announcementText?: string;
   supportWhatsapp: string;
   supportEmail: string;
