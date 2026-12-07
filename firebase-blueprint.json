@@ -157,6 +157,7 @@
         "heroTitle": { "type": "string", "maxLength": 140 },
         "heroSubtitle": { "type": "string", "maxLength": 300 },
         "heroImageUrl": { "type": "string", "maxLength": 1000 },
+        "heroSlides": { "type": "array" },
         "announcementText": { "type": "string", "maxLength": 200 },
         "supportWhatsapp": { "type": "string", "maxLength": 30 },
         "supportEmail": { "type": "string", "maxLength": 120 },

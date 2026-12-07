@@ -1,7 +1,42 @@
-import type { Category, PublicSettings } from '../types';
+import type { Category, HeroBannerSlide, PublicSettings } from '../types';
 
 export const HERO_SHOWCASE_IMAGE = '/src/assets/images/hero_gaming_showcase_1796618706283.jpg';
 export const DEFAULT_BRAND_LOGO = '/assets/aistudio/Screenshot_20261208_050129_Claude_289e8702.jpg';
+
+export const DEFAULT_HERO_SLIDES: HeroBannerSlide[] = [
+  {
+    id: 'welcome',
+    imageUrl: '/hero-razent-v4.svg',
+    topRibbon: 'RAZENT.ID · MARKETPLACE DIGITAL TERPERCAYA',
+    title: 'Welcome to Razent id',
+    subtitle: 'Akun Game Terkurasi, Top Up Cepat & Nomor Virtual',
+    bottomRibbon: 'AKUN GAME · TOP UP · NOMOR VIRTUAL · QRIS RESMI',
+  },
+  {
+    id: 'akun-game',
+    imageUrl: '',
+    topRibbon: 'KATALOG AKUN GAME PILIHAN',
+    title: 'Akun Game',
+    subtitle: 'Pilih akun MLBB, Free Fire, Robux dan game lainnya.',
+    bottomRibbon: 'STOK TERVERIFIKASI · PROSES AMAN · RAZENT.ID',
+  },
+  {
+    id: 'top-up',
+    imageUrl: '',
+    topRibbon: 'LAYANAN PENGISIAN RESMI',
+    title: 'Top Up',
+    subtitle: 'Layanan top up game, proses cepat dan aman.',
+    bottomRibbon: 'DIAMOND · UC · ROBUX · TRANSAKSI TERPANTAU',
+  },
+  {
+    id: 'nomor-virtual',
+    imageUrl: '',
+    topRibbon: 'VERIFIKASI OTP & LAYANAN DIGITAL',
+    title: 'Nomor Virtual',
+    subtitle: 'Verifikasi pembayaran QRIS terpusat.',
+    bottomRibbon: 'PEMBAYARAN QRIS MANUAL · VERIFIKASI ADMIN RESMI',
+  },
+];
 
 export const DEFAULT_WHATSAPP_TEMPLATE = [
   'RAZENT.ID — PESANAN BARU',
@@ -25,7 +60,8 @@ export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
   heroTitle: 'Marketplace Akun Game & Produk Digital',
   heroSubtitle:
     'Transaksi cepat dan aman untuk akun game pilihan, layanan top up, serta nomor virtual dengan verifikasi QRIS terpusat.',
-  heroImageUrl: HERO_SHOWCASE_IMAGE,
+  heroImageUrl: '/hero-razent-v4.svg',
+  heroSlides: DEFAULT_HERO_SLIDES,
   announcementText: '',
   supportWhatsapp: '',
   supportEmail: 'support@razent.id',

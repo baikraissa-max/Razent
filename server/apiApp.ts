@@ -982,6 +982,18 @@ export function createApiApp(): Express {
       const heroTitle = String(pub.heroTitle || '').trim().slice(0, 140);
       const heroSubtitle = String(pub.heroSubtitle || '').trim().slice(0, 300);
       const heroImageUrl = String(pub.heroImageUrl || '').trim().slice(0, 1000);
+      const rawSlides = Array.isArray(pub.heroSlides) ? pub.heroSlides : [];
+      const heroSlides = rawSlides
+        .slice(0, 6)
+        .filter((s): s is Record<string, unknown> => Boolean(s && typeof s === 'object'))
+        .map((s, idx) => ({
+          id: String(s.id || `slide-${idx + 1}`).trim().slice(0, 40),
+          imageUrl: String(s.imageUrl || '').trim().slice(0, 1000),
+          topRibbon: String(s.topRibbon || '').trim().slice(0, 80),
+          title: String(s.title || '').trim().slice(0, 60),
+          subtitle: String(s.subtitle || '').trim().slice(0, 140),
+          bottomRibbon: String(s.bottomRibbon || '').trim().slice(0, 80),
+        }));
       const announcementText = String(pub.announcementText || '').trim().slice(0, 200);
       const supportWhatsapp = String(pub.supportWhatsapp || '').trim().slice(0, 30);
       const supportEmail = String(pub.supportEmail || '').trim().slice(0, 120);
@@ -1010,6 +1022,7 @@ export function createApiApp(): Express {
           heroTitle,
           heroSubtitle,
           heroImageUrl,
+          heroSlides,
           announcementText,
           supportWhatsapp,
           supportEmail,

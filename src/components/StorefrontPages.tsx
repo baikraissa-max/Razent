@@ -181,7 +181,10 @@ export function HomePage({
           </div>
 
           <div className="lg:col-span-6 px-4 pb-5 pt-0 sm:px-6 sm:pb-6 lg:p-8 flex items-center justify-center">
-            <HeroBannerCarousel heroImageUrl={settings.heroImageUrl} />
+            <HeroBannerCarousel
+              heroImageUrl={settings.heroImageUrl}
+              heroSlides={settings.heroSlides}
+            />
           </div>
         </div>
       </section>

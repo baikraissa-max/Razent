@@ -1,39 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { HERO_SHOWCASE_IMAGE } from '../lib/demoData';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { HeroBannerSlide } from '../types';
+import { DEFAULT_HERO_SLIDES, HERO_SHOWCASE_IMAGE } from '../lib/demoData';
 
-interface BannerSlide {
-  id: string;
-  topRibbon: string;
-  title: string;
-  subtitle: string;
-  bottomRibbon: string;
-}
-
-const CUSTOM_SLIDES: BannerSlide[] = [
-  {
-    id: 'akun-game',
-    topRibbon: 'KATALOG AKUN GAME PILIHAN',
-    title: 'Akun Game',
-    subtitle: 'Pilih akun MLBB, Free Fire, Robux dan game lainnya.',
-    bottomRibbon: 'STOK TERVERIFIKASI · PROSES AMAN · RAZENT.ID',
-  },
-  {
-    id: 'top-up',
-    topRibbon: 'LAYANAN PENGISIAN RESMI',
-    title: 'Top Up',
-    subtitle: 'Layanan top up game, proses cepat dan aman.',
-    bottomRibbon: 'DIAMOND · UC · ROBUX · TRANSAKSI TERPANTAU',
-  },
-  {
-    id: 'nomor-virtual',
-    topRibbon: 'VERIFIKASI OTP & LAYANAN DIGITAL',
-    title: 'Nomor Virtual',
-    subtitle: 'Verifikasi pembayaran QRIS terpusat.',
-    bottomRibbon: 'PEMBAYARAN QRIS MANUAL · VERIFIKASI ADMIN RESMI',
-  },
-];
-
-function VectorBannerSlide({ slide }: { slide: BannerSlide }) {
+export function VectorBannerSlide({ slide }: { slide: HeroBannerSlide }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -129,34 +98,103 @@ function VectorBannerSlide({ slide }: { slide: BannerSlide }) {
   );
 }
 
-export function HeroBannerCarousel({ heroImageUrl }: { heroImageUrl?: string }) {
+function SlideContent({ slide, isDefaultSlide1 }: { slide: HeroBannerSlide; isDefaultSlide1: boolean }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const trimmedImg = slide.imageUrl?.trim() || '';
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [trimmedImg]);
+
+  const def1 = DEFAULT_HERO_SLIDES[0];
+  const slide1TextMatchesDefault =
+    isDefaultSlide1 &&
+    slide.title === def1.title &&
+    slide.subtitle === def1.subtitle &&
+    slide.topRibbon === def1.topRibbon &&
+    slide.bottomRibbon === def1.bottomRibbon;
+
+  // Use custom image whenever uploaded/provided; use static SVG when slide 1 is at default text & SVG path
+  const shouldRenderImg =
+    Boolean(trimmedImg) &&
+    trimmedImg !== HERO_SHOWCASE_IMAGE &&
+    !imgFailed &&
+    (trimmedImg !== '/hero-razent-v4.svg' || slide1TextMatchesDefault);
+
+  if (shouldRenderImg) {
+    return (
+      <img
+        src={trimmedImg}
+        alt={slide.title || 'Banner RAZENT.ID'}
+        referrerPolicy="no-referrer"
+        onError={() => setImgFailed(true)}
+        className="w-full h-full object-contain block bg-[#090909]"
+      />
+    );
+  }
+
+  return <VectorBannerSlide slide={slide} />;
+}
+
+export function HeroBannerCarousel({
+  heroImageUrl,
+  heroSlides,
+}: {
+  heroImageUrl?: string;
+  heroSlides?: HeroBannerSlide[];
+}) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [slide1Failed, setSlide1Failed] = useState(false);
-  const totalSlides = 4;
 
-  const trimmedCustom = heroImageUrl?.trim() || '';
-  const slide1Src =
-    trimmedCustom && trimmedCustom !== HERO_SHOWCASE_IMAGE ? trimmedCustom : '/hero-razent-v4.svg';
+  const slides = useMemo<HeroBannerSlide[]>(() => {
+    if (Array.isArray(heroSlides) && heroSlides.length > 0) {
+      return heroSlides.map((s, idx) => {
+        const fallback = DEFAULT_HERO_SLIDES[idx] || DEFAULT_HERO_SLIDES[0];
+        return {
+          id: s.id || fallback.id,
+          imageUrl: typeof s.imageUrl === 'string' ? s.imageUrl : fallback.imageUrl,
+          topRibbon: s.topRibbon || fallback.topRibbon,
+          title: s.title || fallback.title,
+          subtitle: s.subtitle || fallback.subtitle,
+          bottomRibbon: s.bottomRibbon || fallback.bottomRibbon,
+        };
+      });
+    }
+
+    const customHero = heroImageUrl?.trim() || '';
+    const firstSlideImg =
+      customHero && customHero !== HERO_SHOWCASE_IMAGE ? customHero : '/hero-razent-v4.svg';
+
+    return DEFAULT_HERO_SLIDES.map((s, idx) =>
+      idx === 0 ? { ...s, imageUrl: firstSlideImg } : s
+    );
+  }, [heroImageUrl, heroSlides]);
+
+  const totalSlides = slides.length;
 
   useEffect(() => {
-    setSlide1Failed(false);
-  }, [slide1Src]);
+    if (activeIndex >= totalSlides) {
+      setActiveIndex(0);
+    }
+  }, [activeIndex, totalSlides]);
 
-  const goToSlide = useCallback((index: number, behavior: ScrollBehavior = 'smooth') => {
-    const track = trackRef.current;
-    if (!track) return;
-    const bounded = ((index % totalSlides) + totalSlides) % totalSlides;
-    track.scrollTo({
-      left: bounded * track.clientWidth,
-      behavior,
-    });
-    setActiveIndex(bounded);
-  }, []);
+  const goToSlide = useCallback(
+    (index: number, behavior: ScrollBehavior = 'smooth') => {
+      const track = trackRef.current;
+      if (!track || totalSlides === 0) return;
+      const bounded = ((index % totalSlides) + totalSlides) % totalSlides;
+      track.scrollTo({
+        left: bounded * track.clientWidth,
+        behavior,
+      });
+      setActiveIndex(bounded);
+    },
+    [totalSlides]
+  );
 
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || totalSlides <= 1) return;
     const mediaQuery =
       typeof window !== 'undefined' && window.matchMedia
         ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -178,7 +216,7 @@ export function HeroBannerCarousel({ heroImageUrl }: { heroImageUrl?: string }) 
     }, 5000);
 
     return () => window.clearInterval(timer);
-  }, [isPaused]);
+  }, [isPaused, totalSlides]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -222,33 +260,9 @@ export function HeroBannerCarousel({ heroImageUrl }: { heroImageUrl?: string }) 
           aria-label="Banner Promosi RAZENT.ID"
           className="w-full h-full flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar touch-pan-x"
         >
-          {/* Slide 1: hero-razent-v4.svg ("Welcome to Razent id") */}
-          <div className="w-full h-full shrink-0 snap-center bg-[#090909]">
-            {slide1Failed ? (
-              <VectorBannerSlide
-                slide={{
-                  id: 'welcome',
-                  topRibbon: 'RAZENT.ID · MARKETPLACE DIGITAL TERPERCAYA',
-                  title: 'Welcome to Razent id',
-                  subtitle: 'Akun Game Terkurasi, Top Up Cepat & Nomor Virtual',
-                  bottomRibbon: 'AKUN GAME · TOP UP · NOMOR VIRTUAL · QRIS RESMI',
-                }}
-              />
-            ) : (
-              <img
-                src={slide1Src}
-                alt="Welcome to Razent id"
-                referrerPolicy="no-referrer"
-                onError={() => setSlide1Failed(true)}
-                className="w-full h-full object-contain block bg-[#090909]"
-              />
-            )}
-          </div>
-
-          {/* Slides 2-4: Akun Game, Top Up, Nomor Virtual */}
-          {CUSTOM_SLIDES.map((slide) => (
-            <div key={slide.id} className="w-full h-full shrink-0 snap-center bg-[#090909]">
-              <VectorBannerSlide slide={slide} />
+          {slides.map((slide, idx) => (
+            <div key={`${slide.id}-${idx}`} className="w-full h-full shrink-0 snap-center bg-[#090909]">
+              <SlideContent slide={slide} isDefaultSlide1={idx === 0} />
             </div>
           ))}
         </div>
@@ -256,14 +270,14 @@ export function HeroBannerCarousel({ heroImageUrl }: { heroImageUrl?: string }) 
 
       {/* Carousel Dots */}
       <div className="mt-3 flex items-center justify-center gap-1" aria-label="Navigasi slide banner">
-        {Array.from({ length: totalSlides }).map((_, idx) => {
+        {slides.map((slide, idx) => {
           const isActive = idx === activeIndex;
           return (
             <button
-              key={idx}
+              key={`${slide.id}-dot-${idx}`}
               type="button"
               onClick={() => goToSlide(idx)}
-              aria-label={`Tampilkan slide ${idx + 1}`}
+              aria-label={`Tampilkan slide ${idx + 1}: ${slide.title}`}
               aria-current={isActive ? 'true' : 'false'}
               className="p-1.5 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3030] rounded-full"
             >

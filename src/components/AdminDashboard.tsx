@@ -51,6 +51,7 @@ import type {
   AdminLog,
   AdminNotification,
   Category,
+  HeroBannerSlide,
   OrderRecord,
   OrderStatus,
   PaymentProofRecord,
@@ -66,9 +67,11 @@ import { compressImageForUpload, safeFetchJson } from '../lib/http';
 import {
   DEFAULT_BRAND_LOGO,
   DEFAULT_CATEGORIES,
+  DEFAULT_HERO_SLIDES,
   DEFAULT_WHATSAPP_TEMPLATE,
   HERO_SHOWCASE_IMAGE,
 } from '../lib/demoData';
+import { VectorBannerSlide } from './HeroBannerCarousel';
 import {
   formatDateTime,
   formatIDR,
@@ -92,6 +95,28 @@ type AdminTab =
   | 'qris'
   | 'whatsapp'
   | 'website';
+
+function resolveAdminBannerSlides(ps: PublicSettings): HeroBannerSlide[] {
+  if (Array.isArray(ps.heroSlides) && ps.heroSlides.length > 0) {
+    return ps.heroSlides.map((s, idx) => {
+      const def = DEFAULT_HERO_SLIDES[idx] || DEFAULT_HERO_SLIDES[0];
+      return {
+        id: s.id || def.id,
+        imageUrl: typeof s.imageUrl === 'string' ? s.imageUrl : def.imageUrl,
+        topRibbon: s.topRibbon || def.topRibbon,
+        title: s.title || def.title,
+        subtitle: s.subtitle || def.subtitle,
+        bottomRibbon: s.bottomRibbon || def.bottomRibbon,
+      };
+    });
+  }
+  const legacyUrl = ps.heroImageUrl?.trim() || '';
+  const firstImg =
+    legacyUrl && legacyUrl !== HERO_SHOWCASE_IMAGE ? legacyUrl : '/hero-razent-v4.svg';
+  return DEFAULT_HERO_SLIDES.map((s, idx) =>
+    idx === 0 ? { ...s, imageUrl: firstImg } : { ...s }
+  );
+}
 
 export function AdminDashboard({
   user,
@@ -193,9 +218,10 @@ export function AdminDashboard({
     publicSettings.heroTitle || 'Marketplace Akun Game & Produk Digital'
   );
   const [heroSubtitle, setHeroSubtitle] = useState(publicSettings.heroSubtitle || '');
-  const [heroImageUrl, setHeroImageUrl] = useState(
-    publicSettings.heroImageUrl || HERO_SHOWCASE_IMAGE
+  const [heroSlides, setHeroSlides] = useState<HeroBannerSlide[]>(() =>
+    resolveAdminBannerSlides(publicSettings)
   );
+  const [activeBannerSlideIdx, setActiveBannerSlideIdx] = useState(0);
   const [announcementText, setAnnouncementText] = useState(publicSettings.announcementText || '');
   const [supportWhatsapp, setSupportWhatsapp] = useState(publicSettings.supportWhatsapp);
   const [supportEmail, setSupportEmail] = useState(publicSettings.supportEmail);
@@ -205,6 +231,7 @@ export function AdminDashboard({
   const [autoNotifyOnProof, setAutoNotifyOnProof] = useState(true);
   const [whatsappTemplate, setWhatsappTemplate] = useState(DEFAULT_WHATSAPP_TEMPLATE);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [uploadingTarget, setUploadingTarget] = useState<string | null>(null);
 
   const qrisFileRef = useRef<HTMLInputElement | null>(null);
   const logoFileRef = useRef<HTMLInputElement | null>(null);
@@ -223,7 +250,7 @@ export function AdminDashboard({
     setShowLogo(publicSettings.showLogo !== false);
     setHeroTitle(publicSettings.heroTitle || 'Marketplace Akun Game & Produk Digital');
     setHeroSubtitle(publicSettings.heroSubtitle || '');
-    setHeroImageUrl(publicSettings.heroImageUrl || HERO_SHOWCASE_IMAGE);
+    setHeroSlides(resolveAdminBannerSlides(publicSettings));
     setAnnouncementText(publicSettings.announcementText || '');
     setSupportWhatsapp(publicSettings.supportWhatsapp);
     setSupportEmail(publicSettings.supportEmail);
@@ -458,18 +485,7 @@ export function AdminDashboard({
       throw new Error('Ukuran gambar setelah kompresi melebihi batas 4 MB.');
     }
 
-    const cleanName = `${folder}-${Date.now()}-${uploadFile.name.replace(/[^a-zA-Z0-9._-]/g, '')}`;
-    try {
-      const storageRef = ref(storage, `store_assets/${folder}/${cleanName}`);
-      await Promise.race([
-        uploadBytes(storageRef, uploadFile, { contentType: uploadFile.type }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Firebase Storage timeout')), 6000)
-        ),
-      ]);
-      return await getDownloadURL(storageRef);
-    } catch {
-      if (!user) throw new Error('Sesi admin tidak ditemukan.');
+    if (user) {
       const idToken = await user.getIdToken();
       const form = new FormData();
       form.append('file', uploadFile);
@@ -478,11 +494,19 @@ export function AdminDashboard({
         headers: { Authorization: `Bearer ${idToken}` },
         body: form,
       });
-      if (!res.ok || !res.data?.url) {
+      if (res.ok && res.data?.url) {
+        return res.data.url;
+      }
+      // If server upload returned an explicit client/server error and storage is unavailable, try storage fallback only on network/404
+      if (res.status >= 400 && res.status !== 404) {
         throw new Error(res.error || res.data?.error || 'Gagal mengunggah aset gambar.');
       }
-      return res.data.url;
     }
+
+    const cleanName = `${folder}-${Date.now()}-${uploadFile.name.replace(/[^a-zA-Z0-9._-]/g, '')}`;
+    const storageRef = ref(storage, `store_assets/${folder}/${cleanName}`);
+    await uploadBytes(storageRef, uploadFile, { contentType: uploadFile.type });
+    return await getDownloadURL(storageRef);
   };
 
   const handleInitDefaultCategories = () => {
@@ -815,6 +839,19 @@ export function AdminDashboard({
 
   const saveAllSettings = async (logLabel: string) => {
     setSavingSettings(true);
+    const sanitizedSlides: HeroBannerSlide[] = (
+      heroSlides.length > 0 ? heroSlides : DEFAULT_HERO_SLIDES
+    ).map((s, idx) => {
+      const def = DEFAULT_HERO_SLIDES[idx] || DEFAULT_HERO_SLIDES[0];
+      return {
+        id: (s.id || def.id).trim().slice(0, 40),
+        imageUrl: (s.imageUrl || '').trim().slice(0, 1000),
+        topRibbon: (s.topRibbon || def.topRibbon).trim().slice(0, 80),
+        title: (s.title || def.title).trim().slice(0, 60),
+        subtitle: (s.subtitle || def.subtitle).trim().slice(0, 140),
+        bottomRibbon: (s.bottomRibbon || def.bottomRibbon).trim().slice(0, 80),
+      };
+    });
     const publicPayload = {
       storeName: storeName.trim().slice(0, 64) || 'RAZENT.ID',
       tagline: tagline.trim().slice(0, 160),
@@ -823,7 +860,8 @@ export function AdminDashboard({
       showLogo,
       heroTitle: heroTitle.trim().slice(0, 140),
       heroSubtitle: heroSubtitle.trim().slice(0, 300),
-      heroImageUrl: heroImageUrl.trim().slice(0, 1000) || HERO_SHOWCASE_IMAGE,
+      heroImageUrl: sanitizedSlides[0]?.imageUrl || '/hero-razent-v4.svg',
+      heroSlides: sanitizedSlides,
       announcementText: announcementText.trim().slice(0, 200),
       supportWhatsapp: supportWhatsapp.trim().slice(0, 30),
       supportEmail: supportEmail.trim().slice(0, 120),
@@ -2385,73 +2423,195 @@ export function AdminDashboard({
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-sm text-white focus:border-[#FF3030] focus:outline-none"
                   />
                 </div>
-                <div className="sm:col-span-2 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="block text-xs text-[#A1A1AA]">
-                      Gambar Banner Hero Beranda
-                    </label>
+                <div className="sm:col-span-2 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <label className="block text-xs font-semibold text-white">
+                        Editor Banner Slider Beranda (4 Slide)
+                      </label>
+                      <p className="text-[11px] text-[#A1A1AA]">
+                        Edit teks template atau upload gambar custom untuk masing-masing slide carousel.
+                      </p>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => setHeroImageUrl(HERO_SHOWCASE_IMAGE)}
+                      onClick={() =>
+                        setHeroSlides(DEFAULT_HERO_SLIDES.map((s) => ({ ...s })))
+                      }
                       className="text-xs text-[#FF3030] hover:underline"
                     >
-                      Reset Default
+                      Reset 4 Slide Default
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center bg-[#090909] border border-[#292929] rounded-xl p-3.5">
-                    <div className="sm:col-span-5 aspect-[16/10] rounded-lg overflow-hidden bg-[#151515] border border-[#292929]">
-                      <img
-                        src={heroImageUrl.trim() || HERO_SHOWCASE_IMAGE}
-                        alt="Pratinjau Banner Hero"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="sm:col-span-7 space-y-2.5">
-                      <input
-                        ref={heroFileRef}
-                        type="file"
-                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          e.target.value = '';
-                          if (!f) return;
-                          void uploadAdminImage(f, 'hero')
-                            .then((url) => {
-                              setHeroImageUrl(url);
-                              onNotify(
-                                'success',
-                                'Gambar Banner Diunggah',
-                                'Klik Simpan Pengaturan Website untuk menerapkan.'
-                              );
-                            })
-                            .catch((err) =>
-                              onNotify(
-                                'error',
-                                'Upload Banner Gagal',
-                                err instanceof Error ? err.message : String(err)
-                              )
-                            );
-                        }}
-                      />
+
+                  {/* Slide Switcher Tabs */}
+                  <div className="flex flex-wrap gap-2">
+                    {heroSlides.map((s, idx) => (
                       <button
+                        key={`${s.id}-${idx}`}
                         type="button"
-                        onClick={() => heroFileRef.current?.click()}
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-xs font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors"
+                        onClick={() => setActiveBannerSlideIdx(idx)}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                          activeBannerSlideIdx === idx
+                            ? 'bg-[#FF3030] border-[#FF3030] text-white'
+                            : 'bg-[#090909] border-[#292929] text-[#A1A1AA] hover:text-white'
+                        }`}
                       >
-                        <Upload className="w-4 h-4" />
-                        <span>Upload / Ganti Gambar Banner</span>
+                        Slide {idx + 1}: {s.title || `Slide ${idx + 1}`}
                       </button>
-                      <input
-                        type="text"
-                        value={heroImageUrl}
-                        onChange={(e) => setHeroImageUrl(e.target.value)}
-                        placeholder="https://... atau path aset"
-                        className="w-full px-3 py-2 rounded-lg bg-[#151515] border border-[#292929] text-xs font-mono-tabular text-[#A1A1AA] focus:border-[#FF3030] focus:outline-none"
-                      />
-                    </div>
+                    ))}
                   </div>
+
+                  {(() => {
+                    const currentIdx = Math.min(activeBannerSlideIdx, heroSlides.length - 1);
+                    const activeSlide = heroSlides[currentIdx] || DEFAULT_HERO_SLIDES[0];
+                    const defSlide = DEFAULT_HERO_SLIDES[currentIdx] || DEFAULT_HERO_SLIDES[0];
+                    const updateSlideField = (patch: Partial<HeroBannerSlide>) => {
+                      setHeroSlides((prev) =>
+                        prev.map((item, idx) =>
+                          idx === currentIdx ? { ...item, ...patch } : item
+                        )
+                      );
+                    };
+                    const useImgPreview =
+                      Boolean(activeSlide.imageUrl?.trim()) &&
+                      activeSlide.imageUrl.trim() !== HERO_SHOWCASE_IMAGE &&
+                      (activeSlide.imageUrl.trim() !== '/hero-razent-v4.svg' ||
+                        (currentIdx === 0 &&
+                          activeSlide.title === defSlide.title &&
+                          activeSlide.subtitle === defSlide.subtitle &&
+                          activeSlide.topRibbon === defSlide.topRibbon &&
+                          activeSlide.bottomRibbon === defSlide.bottomRibbon));
+
+                    return (
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start bg-[#090909] border border-[#292929] rounded-xl p-4">
+                        {/* Live 1200/670 Preview */}
+                        <div className="lg:col-span-5 space-y-2">
+                          <div className="w-full aspect-[1200/670] rounded-[20px] overflow-hidden bg-[#090909] border border-[#292929]">
+                            {useImgPreview ? (
+                              <img
+                                src={activeSlide.imageUrl}
+                                alt={activeSlide.title || `Pratinjau Slide ${currentIdx + 1}`}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-contain block bg-[#090909]"
+                              />
+                            ) : (
+                              <VectorBannerSlide slide={activeSlide} />
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <input
+                              ref={heroFileRef}
+                              type="file"
+                              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                e.target.value = '';
+                                if (!f) return;
+                                setUploadingTarget(`slide-${currentIdx}`);
+                                void uploadAdminImage(f, `hero-slide-${currentIdx + 1}`)
+                                  .then((url) => {
+                                    updateSlideField({ imageUrl: url });
+                                    onNotify(
+                                      'success',
+                                      `Gambar Slide ${currentIdx + 1} Diunggah`,
+                                      'Klik Simpan Pengaturan Website untuk menerapkan ke beranda.'
+                                    );
+                                  })
+                                  .catch((err) =>
+                                    onNotify(
+                                      'error',
+                                      'Upload Banner Gagal',
+                                      err instanceof Error ? err.message : String(err)
+                                    )
+                                  )
+                                  .finally(() => setUploadingTarget(null));
+                              }}
+                            />
+                            <button
+                              type="button"
+                              disabled={uploadingTarget === `slide-${currentIdx}`}
+                              onClick={() => heroFileRef.current?.click()}
+                              className="flex-1 py-2 px-3 rounded-xl bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60"
+                            >
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>
+                                {uploadingTarget === `slide-${currentIdx}`
+                                  ? 'Mengunggah...'
+                                  : 'Upload Gambar'}
+                              </span>
+                            </button>
+                            {activeSlide.imageUrl ? (
+                              <button
+                                type="button"
+                                onClick={() => updateSlideField({ imageUrl: '' })}
+                                className="py-2 px-3 rounded-xl bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-xs text-[#A1A1AA] hover:text-white transition-colors"
+                              >
+                                Pakai Template Teks
+                              </button>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        {/* Slide Fields */}
+                        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="sm:col-span-2 space-y-1">
+                            <label className="block text-[11px] text-[#A1A1AA]">
+                              Judul Utama Slide {currentIdx + 1}
+                            </label>
+                            <input
+                              type="text"
+                              value={activeSlide.title}
+                              onChange={(e) => updateSlideField({ title: e.target.value })}
+                              className="w-full px-3 py-2 rounded-lg bg-[#151515] border border-[#292929] text-xs text-white focus:border-[#FF3030] focus:outline-none"
+                            />
+                          </div>
+                          <div className="sm:col-span-2 space-y-1">
+                            <label className="block text-[11px] text-[#A1A1AA]">
+                              Subjudul Slide {currentIdx + 1}
+                            </label>
+                            <input
+                              type="text"
+                              value={activeSlide.subtitle}
+                              onChange={(e) => updateSlideField({ subtitle: e.target.value })}
+                              className="w-full px-3 py-2 rounded-lg bg-[#151515] border border-[#292929] text-xs text-white focus:border-[#FF3030] focus:outline-none"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="block text-[11px] text-[#A1A1AA]">Pita Miring Atas</label>
+                            <input
+                              type="text"
+                              value={activeSlide.topRibbon}
+                              onChange={(e) => updateSlideField({ topRibbon: e.target.value })}
+                              className="w-full px-3 py-2 rounded-lg bg-[#151515] border border-[#292929] text-xs text-white focus:border-[#FF3030] focus:outline-none"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="block text-[11px] text-[#A1A1AA]">Pita Miring Bawah</label>
+                            <input
+                              type="text"
+                              value={activeSlide.bottomRibbon}
+                              onChange={(e) => updateSlideField({ bottomRibbon: e.target.value })}
+                              className="w-full px-3 py-2 rounded-lg bg-[#151515] border border-[#292929] text-xs text-white focus:border-[#FF3030] focus:outline-none"
+                            />
+                          </div>
+                          <div className="sm:col-span-2 space-y-1">
+                            <label className="block text-[11px] text-[#A1A1AA]">
+                              URL Gambar Custom (kosongkan untuk memakai template hitam-merah otomatis)
+                            </label>
+                            <input
+                              type="text"
+                              value={activeSlide.imageUrl}
+                              onChange={(e) => updateSlideField({ imageUrl: e.target.value })}
+                              placeholder="Kosongkan untuk template teks atau isi https://... / /api/assets/..."
+                              className="w-full px-3 py-2 rounded-lg bg-[#151515] border border-[#292929] text-xs font-mono-tabular text-[#A1A1AA] focus:border-[#FF3030] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
                 <div className="sm:col-span-2 space-y-1.5">
                   <label className="block text-xs text-[#A1A1AA]">

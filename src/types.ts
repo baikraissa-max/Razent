@@ -149,6 +149,15 @@ export interface PaymentProofRecord {
   updatedAt?: unknown;
 }
 
+export interface HeroBannerSlide {
+  id: string;
+  imageUrl: string;
+  topRibbon: string;
+  title: string;
+  subtitle: string;
+  bottomRibbon: string;
+}
+
 export interface PublicSettings {
   storeName: string;
   tagline: string;
@@ -158,6 +167,7 @@ export interface PublicSettings {
   heroTitle?: string;
   heroSubtitle?: string;
   heroImageUrl?: string;
+  heroSlides?: HeroBannerSlide[];
   announcementText?: string;
   supportWhatsapp: string;
   supportEmail: string;
