@@ -1,0 +1,288 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "Product category in RAZENT.ID marketplace",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9-]+$" },
+        "description": { "type": "string", "maxLength": 300 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "sortOrder": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "description", "imageUrl", "sortOrder", "isActive", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Digital gaming product, account, top up, or nokos",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "categoryId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "categoryName": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "productType": { "type": "string", "enum": ["account", "topup", "nokos", "voucher"] },
+        "price": { "type": "number" },
+        "stock": { "type": "number" },
+        "soldCount": { "type": "number" },
+        "isAvailable": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "details": { "type": "string", "maxLength": 2000 },
+        "extraInfo": { "type": "object" },
+        "requiredFields": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "categoryId", "categoryName", "productType", "price", "stock", "isAvailable", "isDemo", "imageUrl", "description", "details", "extraInfo", "requiredFields", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile (isolated to owner and admin; no self-editable role field)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "photoUrl": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "whatsapp", "photoUrl", "createdAt", "updatedAt"]
+    },
+    "UserCart": {
+      "title": "UserCart",
+      "description": "Persisted shopping cart per authenticated user account",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "items": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "items", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Full customer transaction record including PII (Readable only by owning signed-in buyer or verified admin)",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "buyerUid": { "type": "string", "maxLength": 128 },
+        "buyerEmail": { "type": "string", "maxLength": 160 },
+        "buyerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "buyerPhone": { "type": "string", "minLength": 8, "maxLength": 25 },
+        "buyerPhoneLast4": { "type": "string", "minLength": 4, "maxLength": 4 },
+        "accountDetails": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "items": { "type": "array" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["QRIS_MANUAL"] },
+        "status": {
+          "type": "string",
+          "enum": ["WAITING_PAYMENT", "WAITING_VERIFICATION", "PAID", "PROCESSING", "DELIVERED", "COMPLETED", "REJECTED", "CANCELLED"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["UNPAID", "PENDING_VERIFICATION", "VERIFIED", "REJECTED"]
+        },
+        "proofUrl": { "type": "string", "maxLength": 1000 },
+        "proofPath": { "type": "string", "maxLength": 300 },
+        "proofUploadedAt": { "type": "string", "format": "date-time" },
+        "trackingToken": { "type": "string", "minLength": 8, "maxLength": 64 },
+        "whatsappStatus": { "type": "string", "enum": ["NOT_SENT", "SENT", "NOT_CONFIGURED", "FAILED"] },
+        "whatsappError": { "type": "string", "maxLength": 500 },
+        "adminNotes": { "type": "string", "maxLength": 500 },
+        "serverSignature": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "buyerName", "buyerPhone", "buyerPhoneLast4", "accountDetails", "items", "totalAmount", "paymentMethod", "status", "paymentStatus", "proofUrl", "proofPath", "trackingToken", "whatsappStatus", "whatsappError", "adminNotes", "serverSignature", "createdAt", "updatedAt"]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "PII-free public order tracking mirror accessible only by exact Order ID",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "itemsSummary": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "totalAmount": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["WAITING_PAYMENT", "WAITING_VERIFICATION", "PAID", "PROCESSING", "DELIVERED", "COMPLETED", "REJECTED", "CANCELLED"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["UNPAID", "PENDING_VERIFICATION", "VERIFIED", "REJECTED"]
+        },
+        "verifyHash": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "itemsSummary", "totalAmount", "status", "paymentStatus", "verifyHash", "createdAt", "updatedAt"]
+    },
+    "PaymentProof": {
+      "title": "PaymentProof",
+      "description": "Uploaded transfer proof metadata linked to an order",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png"] },
+        "fileSize": { "type": "number" },
+        "storageProvider": { "type": "string", "enum": ["firebase_storage", "server_vault"] },
+        "imageUrl": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "storagePath": { "type": "string", "maxLength": 300 },
+        "reviewStatus": { "type": "string", "enum": ["PENDING_REVIEW", "APPROVED", "REJECTED"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "uploadedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "fileName", "mimeType", "fileSize", "storageProvider", "imageUrl", "storagePath", "reviewStatus", "reviewedBy", "uploadedAt", "updatedAt"]
+    },
+    "PublicSettings": {
+      "title": "PublicSettings",
+      "description": "Public storefront and manual QRIS payment settings",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "heroTitle": { "type": "string", "maxLength": 140 },
+        "heroSubtitle": { "type": "string", "maxLength": 300 },
+        "announcementText": { "type": "string", "maxLength": 200 },
+        "supportWhatsapp": { "type": "string", "maxLength": 30 },
+        "supportEmail": { "type": "string", "maxLength": 120 },
+        "supportHours": { "type": "string", "maxLength": 80 },
+        "qrisEnabled": { "type": "boolean" },
+        "qrisImageUrl": { "type": "string", "maxLength": 1000 },
+        "qrisMerchantName": { "type": "string", "maxLength": 120 },
+        "qrisInstructions": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeName", "tagline", "supportWhatsapp", "supportEmail", "supportHours", "qrisEnabled", "qrisImageUrl", "qrisMerchantName", "qrisInstructions", "updatedAt"]
+    },
+    "PrivateSettings": {
+      "title": "PrivateSettings",
+      "description": "Admin-only WhatsApp notification settings",
+      "type": "object",
+      "properties": {
+        "adminNotifyWhatsapp": { "type": "string", "maxLength": 30 },
+        "autoNotifyOnProof": { "type": "boolean" },
+        "whatsappTemplate": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminNotifyWhatsapp", "autoNotifyOnProof", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Admin dashboard notification logs for orders and payment proofs",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "type": { "type": "string", "enum": ["NEW_ORDER", "NEW_PAYMENT_PROOF", "WHATSAPP_ALERT"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "isRead": { "type": "boolean" },
+        "whatsappDeliveryStatus": { "type": "string", "enum": ["NOT_SENT", "SENT", "NOT_CONFIGURED", "FAILED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "type", "title", "message", "isRead", "whatsappDeliveryStatus", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin accounts",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "Immutable activity audit log for admin actions",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "target": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "detail": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "adminEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "target", "detail", "adminEmail", "createdAt"]
+    },
+    "VerifiedReview": {
+      "title": "VerifiedReview",
+      "description": "Authentic buyer review linked to a completed order (no PII)",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "productName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "buyerAlias": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "productName", "buyerAlias", "rating", "comment", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Storefront gaming categories"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Digital gaming catalog products"
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Customer profile info (private to owner & admin)"
+    },
+    "/user_carts/{uid}": {
+      "schema": { "$ref": "#/entities/UserCart" },
+      "description": "Persisted shopping cart per authenticated user"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders containing PII (Owner read-only or Admin)"
+    },
+    "/order_tracking/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderTracking" },
+      "description": "PII-free order tracking records queried strictly by exact orderId"
+    },
+    "/payment_proofs/{proofId}": {
+      "schema": { "$ref": "#/entities/PaymentProof" },
+      "description": "Uploaded transfer proof metadata for admin verification"
+    },
+    "/admin_settings/public": {
+      "schema": { "$ref": "#/entities/PublicSettings" },
+      "description": "Public storefront and QRIS merchant details"
+    },
+    "/admin_settings/private": {
+      "schema": { "$ref": "#/entities/PrivateSettings" },
+      "description": "Admin-only WhatsApp destination and template settings"
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Admin transaction and proof upload alerts"
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "RBAC admin registry"
+    },
+    "/admin_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminLog" },
+      "description": "Admin activity log trail"
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/VerifiedReview" },
+      "description": "Verified buyer testimonials from completed orders"
+    }
+  }
+}

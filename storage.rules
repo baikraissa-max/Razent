@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isValidAdmin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'baikraissa@gmail.com';
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Product images & QRIS store image: public read, admin-only upload (max 5MB image)
+    match /store_assets/{allPaths=**} {
+      allow read: if true;
+      allow write: if isValidAdmin() &&
+        request.resource != null &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
+    // Payment proof uploads: strict MIME (JPG/PNG), max 5MB, create-only per file
+    match /payment_proofs/{orderId}/{fileName} {
+      allow read: if isValidAdmin();
+      allow create: if orderId.matches('^RZN-[0-9]{8}-[A-Z0-9]{4,8}$') &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png)');
+      allow update, delete: if isValidAdmin();
+    }
+  }
+}

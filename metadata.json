@@ -1,0 +1,8 @@
+{
+  "name": "RAZENT.ID — Digital Gaming Marketplace",
+  "description": "Premium Liquid Glass digital gaming marketplace with manual QRIS checkout, payment proof verification, WhatsApp Cloud API alerts, and real-time order tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
