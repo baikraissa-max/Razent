@@ -24,7 +24,8 @@ import type {
   PublicSettings,
   WhatsAppDeliveryStatus,
 } from '../types';
-import { db, handleFirestoreError, OperationType, storage } from '../lib/firebase';
+import { auth, db, handleFirestoreError, OperationType, storage } from '../lib/firebase';
+import { compressImageForUpload, safeFetchJson } from '../lib/http';
 import {
   formatDateTime,
   formatIDR,
@@ -126,36 +127,61 @@ export function PaymentPage({
     if (!selectedFile) return;
     setUploading(true);
     try {
+      const uploadFile = await compressImageForUpload(selectedFile, {
+        maxDimension: 1600,
+        targetMaxBytes: 550 * 1024,
+        allowWebp: false,
+      });
+      if (uploadFile.size > 4 * 1024 * 1024) {
+        throw new Error('Ukuran bukti transfer setelah kompresi melebihi batas 4 MB.');
+      }
+
       let proofUrl = '';
       let proofPath = '';
       let storageProvider: 'firebase_storage' | 'server_vault' = 'firebase_storage';
-      const safeExt = selectedFile.type === 'image/png' ? 'png' : 'jpg';
+      const safeExt = uploadFile.type === 'image/png' ? 'png' : 'jpg';
       const cleanName = `proof-${Date.now()}.${safeExt}`;
 
       try {
         const storageRef = ref(storage, `payment_proofs/${session.orderId}/${cleanName}`);
-        await uploadBytes(storageRef, selectedFile, { contentType: selectedFile.type });
+        await Promise.race([
+          uploadBytes(storageRef, uploadFile, { contentType: uploadFile.type }),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error('Firebase Storage timeout')), 6000)
+          ),
+        ]);
         proofUrl = await getDownloadURL(storageRef);
         proofPath = `payment_proofs/${session.orderId}/${cleanName}`;
         storageProvider = 'firebase_storage';
       } catch {
         const formData = new FormData();
         formData.append('orderId', session.orderId);
-        formData.append('file', selectedFile);
-        const uploadRes = await fetch('/api/proofs/upload', {
-          method: 'POST',
-          body: formData,
-        });
-        const uploadJson = (await uploadRes.json()) as {
+        formData.append('file', uploadFile);
+        const headers: Record<string, string> = {};
+        if (auth.currentUser) {
+          try {
+            const idToken = await auth.currentUser.getIdToken();
+            headers.Authorization = `Bearer ${idToken}`;
+          } catch {
+            // Optional for guest checkout
+          }
+        }
+        const uploadRes = await safeFetchJson<{
           url?: string;
           storagePath?: string;
           error?: string;
-        };
-        if (!uploadRes.ok || !uploadJson.url) {
-          throw new Error(uploadJson.error || 'Gagal mengunggah bukti pembayaran.');
+        }>('/api/proofs/upload', {
+          method: 'POST',
+          headers,
+          body: formData,
+        });
+        if (!uploadRes.ok || !uploadRes.data?.url) {
+          throw new Error(
+            uploadRes.error || uploadRes.data?.error || 'Gagal mengunggah bukti pembayaran.'
+          );
         }
-        proofUrl = uploadJson.url;
-        proofPath = uploadJson.storagePath || '';
+        proofUrl = uploadRes.data.url;
+        proofPath = uploadRes.data.storagePath || '';
         storageProvider = 'server_vault';
       }
 
@@ -166,7 +192,11 @@ export function PaymentPage({
       let manualText = '';
 
       try {
-        const waRes = await fetch('/api/notifications/whatsapp-proof', {
+        const waRes = await safeFetchJson<{
+          status?: WhatsAppDeliveryStatus;
+          error?: string;
+          manualWhatsappText?: string;
+        }>('/api/notifications/whatsapp-proof', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -180,14 +210,14 @@ export function PaymentPage({
             proofPath,
           }),
         });
-        const waJson = (await waRes.json()) as {
-          status?: WhatsAppDeliveryStatus;
-          error?: string;
-          manualWhatsappText?: string;
-        };
-        waStatus = waJson.status || 'FAILED';
-        waError = waJson.error || '';
-        manualText = waJson.manualWhatsappText || '';
+        if (waRes.data) {
+          waStatus = waRes.data.status || (waRes.ok ? 'NOT_CONFIGURED' : 'FAILED');
+          waError = waRes.data.error || waRes.error || '';
+          manualText = waRes.data.manualWhatsappText || '';
+        } else {
+          waStatus = 'FAILED';
+          waError = waRes.error || 'Gagal menghubungi endpoint notifikasi WhatsApp server.';
+        }
       } catch {
         waStatus = 'FAILED';
         waError = 'Gagal menghubungi endpoint notifikasi WhatsApp server.';
@@ -301,7 +331,8 @@ export function PaymentPage({
       )}`
     : '';
 
-  const isWaitingPayment = session.status === 'WAITING_PAYMENT';
+  const isWaitingPayment =
+    session.status === 'WAITING_PAYMENT' || session.status === 'REJECTED';
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-8">
@@ -631,7 +662,16 @@ export function TrackingPage({
     setError('');
     setLoading(true);
     try {
-      const res = await fetch('/api/orders/track', {
+      const res = await safeFetchJson<{
+        orderId: string;
+        itemsSummary: string;
+        totalAmount: number;
+        status: OrderStatus;
+        paymentStatus: PaymentStatus;
+        createdAt: string;
+        updatedAt: string;
+        error?: string;
+      }>('/api/orders/track', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -639,13 +679,12 @@ export function TrackingPage({
           phoneLast4: last4ToTrack.replace(/\D/g, ''),
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      if (!res.ok || !res.data) {
         setResult(null);
-        setError(data.error || 'Pesanan tidak ditemukan.');
+        setError(res.error || 'Pesanan tidak ditemukan.');
         return;
       }
-      setResult(data);
+      setResult(res.data);
     } catch {
       setError('Gagal terhubung ke server pelacakan.');
     } finally {

@@ -36,6 +36,7 @@ import {
 } from './lib/firebase';
 import { DEFAULT_CATEGORIES, DEFAULT_PUBLIC_SETTINGS } from './lib/demoData';
 import { toDateObj } from './lib/format';
+import { safeFetchJson } from './lib/http';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ConfirmModal, ToastContainer, type ConfirmState, type ToastItem } from './components/ToastAndConfirm';
 import { Navbar } from './components/Navbar';
@@ -268,12 +269,11 @@ function RazentApp() {
         const emailMatch =
           (currentUser.email || '').toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
         const idToken = await currentUser.getIdToken();
-        const verifyRes = await fetch('/api/admin/verify', {
+        const verifyRes = await safeFetchJson<{ isAdmin?: boolean }>('/api/admin/verify', {
           headers: { Authorization: `Bearer ${idToken}` },
         });
-        if (verifyRes.ok) {
-          const data = (await verifyRes.json()) as { isAdmin?: boolean };
-          confirmedAdmin = Boolean(data.isAdmin);
+        if (verifyRes.ok && verifyRes.data) {
+          confirmedAdmin = Boolean(verifyRes.data.isAdmin);
         } else if (emailMatch) {
           confirmedAdmin = true;
         }
@@ -560,18 +560,7 @@ function RazentApp() {
   }) => {
     setCheckoutBusy(true);
     try {
-      const prepRes = await fetch('/api/orders/prepare', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: cart.map((c) => ({ productId: c.product.id, quantity: c.quantity })),
-          buyerName: payload.buyerName,
-          buyerEmail: payload.buyerEmail,
-          buyerPhone: payload.buyerPhone,
-          accountDetails: payload.accountDetails,
-        }),
-      });
-      const prepData = (await prepRes.json()) as {
+      const prepRes = await safeFetchJson<{
         error?: string;
         orderId: string;
         buyerName: string;
@@ -584,9 +573,24 @@ function RazentApp() {
         trackingToken: string;
         verifyHash: string;
         serverSignature: string;
-      };
-      if (!prepRes.ok || !prepData.orderId) {
-        notify('error', 'Checkout Ditolak Server', prepData.error || 'Validasi pesanan gagal.');
+      }>('/api/orders/prepare', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: cart.map((c) => ({ productId: c.product.id, quantity: c.quantity })),
+          buyerName: payload.buyerName,
+          buyerEmail: payload.buyerEmail,
+          buyerPhone: payload.buyerPhone,
+          accountDetails: payload.accountDetails,
+        }),
+      });
+      const prepData = prepRes.data;
+      if (!prepRes.ok || !prepData || !prepData.orderId) {
+        notify(
+          'error',
+          'Checkout Ditolak Server',
+          prepRes.error || prepData?.error || 'Validasi pesanan gagal.'
+        );
         return;
       }
 
@@ -676,17 +680,19 @@ function RazentApp() {
     const updatedList: LocalOrderSession[] = [];
     for (const s of localOrders) {
       try {
-        const res = await fetch('/api/orders/track', {
+        const res = await safeFetchJson<{
+          status: OrderRecord['status'];
+          paymentStatus: OrderRecord['paymentStatus'];
+        }>('/api/orders/track', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ orderId: s.orderId, phoneLast4: s.buyerPhoneLast4 }),
         });
-        if (res.ok) {
-          const data = await res.json();
+        if (res.ok && res.data) {
           updatedList.push({
             ...s,
-            status: data.status,
-            paymentStatus: data.paymentStatus,
+            status: res.data.status,
+            paymentStatus: res.data.paymentStatus,
           });
         } else {
           updatedList.push(s);

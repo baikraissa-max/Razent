@@ -62,6 +62,7 @@ import type {
   UserProfile,
 } from '../types';
 import { db, handleFirestoreError, OperationType, storage } from '../lib/firebase';
+import { compressImageForUpload, safeFetchJson } from '../lib/http';
 import { DEFAULT_CATEGORIES, DEFAULT_WHATSAPP_TEMPLATE } from '../lib/demoData';
 import {
   formatDateTime,
@@ -294,11 +295,18 @@ export function AdminDashboard({
       }
       try {
         const idToken = await user.getIdToken();
-        const res = await fetch('/api/admin/whatsapp-status', {
+        const res = await safeFetchJson<{
+          configured: boolean;
+          tokenSet: boolean;
+          phoneIdSet: boolean;
+          adminPhoneSet: boolean;
+          adminPhoneMasked: string;
+          apiVersion: string;
+        }>('/api/admin/whatsapp-status', {
           headers: { Authorization: `Bearer ${idToken}` },
         });
-        if (res.ok) {
-          setWaServerStatus(await res.json());
+        if (res.ok && res.data) {
+          setWaServerStatus(res.data);
         }
       } catch {
         // ignore
@@ -420,29 +428,43 @@ export function AdminDashboard({
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       throw new Error('Format gambar harus JPG, PNG, atau WEBP.');
     }
-    if (file.size > 5 * 1024 * 1024) {
-      throw new Error('Ukuran gambar maksimal 5 MB.');
+    if (file.size > 8 * 1024 * 1024) {
+      throw new Error('Ukuran gambar mentah maksimal 8 MB.');
     }
-    const cleanName = `${folder}-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '')}`;
+
+    const uploadFile = await compressImageForUpload(file, {
+      maxDimension: 1400,
+      targetMaxBytes: 550 * 1024,
+      allowWebp: true,
+    });
+    if (uploadFile.size > 4 * 1024 * 1024) {
+      throw new Error('Ukuran gambar setelah kompresi melebihi batas 4 MB.');
+    }
+
+    const cleanName = `${folder}-${Date.now()}-${uploadFile.name.replace(/[^a-zA-Z0-9._-]/g, '')}`;
     try {
       const storageRef = ref(storage, `store_assets/${folder}/${cleanName}`);
-      await uploadBytes(storageRef, file, { contentType: file.type });
+      await Promise.race([
+        uploadBytes(storageRef, uploadFile, { contentType: uploadFile.type }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Firebase Storage timeout')), 6000)
+        ),
+      ]);
       return await getDownloadURL(storageRef);
     } catch {
       if (!user) throw new Error('Sesi admin tidak ditemukan.');
       const idToken = await user.getIdToken();
       const form = new FormData();
-      form.append('file', file);
-      const res = await fetch('/api/admin/upload-asset', {
+      form.append('file', uploadFile);
+      const res = await safeFetchJson<{ url?: string; error?: string }>('/api/admin/upload-asset', {
         method: 'POST',
         headers: { Authorization: `Bearer ${idToken}` },
         body: form,
       });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) {
-        throw new Error(data.error || 'Gagal mengunggah aset gambar.');
+      if (!res.ok || !res.data?.url) {
+        throw new Error(res.error || res.data?.error || 'Gagal mengunggah aset gambar.');
       }
-      return data.url;
+      return res.data.url;
     }
   };
 
@@ -742,7 +764,11 @@ export function AdminDashboard({
     try {
       const idToken = await user.getIdToken();
       const summary = order.items.map((i) => `${i.productName} (${i.quantity}x)`).join(', ');
-      const res = await fetch('/api/admin/notify-buyer-status', {
+      const res = await safeFetchJson<{
+        status?: string;
+        manualWhatsappUrl?: string;
+        error?: string;
+      }>('/api/admin/notify-buyer-status', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -756,15 +782,14 @@ export function AdminDashboard({
           totalAmount: order.totalAmount,
         }),
       });
-      const data = (await res.json()) as {
-        status?: string;
-        manualWhatsappUrl?: string;
-        error?: string;
-      };
-      if (data.status === 'SENT') {
+      if (res.ok && res.data?.status === 'SENT') {
         onNotify('success', 'Notifikasi Status Terkirim via WhatsApp Cloud API');
       } else {
-        onNotify('info', 'WhatsApp API Belum Aktif — Gunakan Link Manual', data.error);
+        onNotify(
+          'info',
+          'WhatsApp API Belum Aktif — Gunakan Link Manual',
+          res.error || res.data?.error
+        );
       }
     } catch {
       onNotify('error', 'Gagal mengirim notifikasi status.');
@@ -773,42 +798,90 @@ export function AdminDashboard({
 
   const saveAllSettings = async (logLabel: string) => {
     setSavingSettings(true);
+    const publicPayload = {
+      storeName: storeName.trim().slice(0, 64) || 'RAZENT.ID',
+      tagline: tagline.trim().slice(0, 160),
+      heroTitle: heroTitle.trim().slice(0, 140),
+      heroSubtitle: heroSubtitle.trim().slice(0, 300),
+      announcementText: announcementText.trim().slice(0, 200),
+      supportWhatsapp: supportWhatsapp.trim().slice(0, 30),
+      supportEmail: supportEmail.trim().slice(0, 120),
+      supportHours: supportHours.trim().slice(0, 80),
+      qrisEnabled,
+      qrisImageUrl: qrisImageUrl.trim().slice(0, 1000),
+      qrisMerchantName: qrisMerchantName.trim().slice(0, 120),
+      qrisInstructions: qrisInstructions.trim().slice(0, 1000),
+    };
+    const privatePayload = {
+      adminNotifyWhatsapp: adminNotifyWa.trim().slice(0, 30),
+      autoNotifyOnProof,
+      whatsappTemplate: whatsappTemplate.trim().slice(0, 1000) || DEFAULT_WHATSAPP_TEMPLATE,
+    };
+
     try {
-      const batch = writeBatch(db);
-      batch.set(
-        doc(db, 'admin_settings', 'public'),
-        {
-          storeName: storeName.trim().slice(0, 64) || 'RAZENT.ID',
-          tagline: tagline.trim().slice(0, 160),
-          heroTitle: heroTitle.trim().slice(0, 140),
-          heroSubtitle: heroSubtitle.trim().slice(0, 300),
-          announcementText: announcementText.trim().slice(0, 200),
-          supportWhatsapp: supportWhatsapp.trim().slice(0, 30),
-          supportEmail: supportEmail.trim().slice(0, 120),
-          supportHours: supportHours.trim().slice(0, 80),
-          qrisEnabled,
-          qrisImageUrl: qrisImageUrl.trim().slice(0, 1000),
-          qrisMerchantName: qrisMerchantName.trim().slice(0, 120),
-          qrisInstructions: qrisInstructions.trim().slice(0, 1000),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: false }
-      );
-      batch.set(
-        doc(db, 'admin_settings', 'private'),
-        {
-          adminNotifyWhatsapp: adminNotifyWa.trim().slice(0, 30),
-          autoNotifyOnProof,
-          whatsappTemplate: whatsappTemplate.trim().slice(0, 1000) || DEFAULT_WHATSAPP_TEMPLATE,
-          updatedAt: serverTimestamp(),
-        },
-        { merge: false }
-      );
-      await batch.commit();
+      let saved = false;
+      let lastErrorMsg = '';
+
+      try {
+        const batch = writeBatch(db);
+        batch.set(
+          doc(db, 'admin_settings', 'public'),
+          {
+            ...publicPayload,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: false }
+        );
+        batch.set(
+          doc(db, 'admin_settings', 'private'),
+          {
+            ...privatePayload,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: false }
+        );
+        await batch.commit();
+        saved = true;
+      } catch (sdkErr) {
+        lastErrorMsg = sdkErr instanceof Error ? sdkErr.message : String(sdkErr);
+        if (user) {
+          const idToken = await user.getIdToken();
+          const apiRes = await safeFetchJson<{ ok?: boolean; error?: string }>(
+            '/api/admin/qris-settings',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${idToken}`,
+              },
+              body: JSON.stringify({
+                publicSettings: publicPayload,
+                privateSettings: privatePayload,
+              }),
+            }
+          );
+          if (apiRes.ok && apiRes.data?.ok) {
+            saved = true;
+          } else {
+            lastErrorMsg = apiRes.error || apiRes.data?.error || lastErrorMsg;
+          }
+        }
+      }
+
+      if (!saved) {
+        onNotify(
+          'error',
+          `${logLabel} Gagal`,
+          lastErrorMsg || 'Gagal menyimpan pengaturan ke database.'
+        );
+        return;
+      }
+
       await writeAdminLog('UPDATE_SETTINGS', logLabel, `Memperbarui ${logLabel}`);
       onNotify('success', `${logLabel} Berhasil Disimpan`);
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'admin_settings');
+      const msg = err instanceof Error ? err.message : 'Gagal menyimpan pengaturan.';
+      onNotify('error', `${logLabel} Gagal`, msg);
     } finally {
       setSavingSettings(false);
     }
@@ -1901,13 +1974,20 @@ export function AdminDashboard({
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
+                      e.target.value = '';
                       if (!f) return;
                       void uploadAdminImage(f, 'qris')
                         .then((url) => {
                           setQrisImageUrl(url);
                           onNotify('success', 'Gambar QRIS Diunggah', 'Klik Simpan untuk menerapkan.');
                         })
-                        .catch((err) => onNotify('error', 'Upload QRIS Gagal', String(err.message)));
+                        .catch((err) =>
+                          onNotify(
+                            'error',
+                            'Upload QRIS Gagal',
+                            err instanceof Error ? err.message : String(err)
+                          )
+                        );
                     }}
                   />
                   <button
@@ -2476,10 +2556,17 @@ export function AdminDashboard({
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
+                      e.target.value = '';
                       if (!f) return;
                       void uploadAdminImage(f, 'products')
                         .then((url) => setPImageUrl(url))
-                        .catch((err) => onNotify('error', 'Upload Gagal', String(err.message)));
+                        .catch((err) =>
+                          onNotify(
+                            'error',
+                            'Upload Gagal',
+                            err instanceof Error ? err.message : String(err)
+                          )
+                        );
                     }}
                   />
                   <button

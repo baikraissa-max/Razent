@@ -217,6 +217,32 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidUploadedAsset(data) {
+      return data.keys().hasAll(['assetId', 'fileName', 'mimeType', 'fileSize', 'dataBase64', 'chunkCount', 'uploadedBy', 'createdAtMs']) &&
+        data.keys().hasOnly(['assetId', 'fileName', 'mimeType', 'fileSize', 'dataBase64', 'chunkCount', 'uploadedBy', 'createdAtMs']) &&
+        isValidId(data.assetId) &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+        data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
+        (data.fileSize is int || data.fileSize is float) && data.fileSize > 0 && data.fileSize <= 5242880 &&
+        data.dataBase64 is string && data.dataBase64.size() <= 900000 &&
+        data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 10 &&
+        data.uploadedBy is string && data.uploadedBy.size() <= 160 &&
+        data.createdAtMs is int && data.createdAtMs > 0;
+    }
+
+    function isValidUploadedProof(data) {
+      return data.keys().hasAll(['proofDocId', 'orderId', 'fileName', 'mimeType', 'fileSize', 'dataBase64', 'chunkCount', 'createdAtMs']) &&
+        data.keys().hasOnly(['proofDocId', 'orderId', 'fileName', 'mimeType', 'fileSize', 'dataBase64', 'chunkCount', 'createdAtMs']) &&
+        isValidId(data.proofDocId) &&
+        isValidId(data.orderId) && data.orderId.size() >= 8 && data.orderId.size() <= 64 &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+        data.mimeType in ['image/jpeg', 'image/png'] &&
+        (data.fileSize is int || data.fileSize is float) && data.fileSize > 0 && data.fileSize <= 5242880 &&
+        data.dataBase64 is string && data.dataBase64.size() <= 900000 &&
+        data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 10 &&
+        data.createdAtMs is int && data.createdAtMs > 0;
+    }
+
     // Categories: public catalog read, admin-only write
     match /categories/{categoryId} {
       allow get: if isValidId(categoryId);
@@ -292,7 +318,7 @@ service cloud.firestore {
           incoming().orderId == existing().orderId &&
           incoming().createdAt == existing().createdAt &&
           incoming().updatedAt == request.time) ||
-        (existing().status == 'WAITING_PAYMENT' &&
+        (existing().status in ['WAITING_PAYMENT', 'REJECTED'] &&
           incoming().status == 'WAITING_VERIFICATION' &&
           incoming().paymentStatus == 'PENDING_VERIFICATION' &&
           incoming().trackingToken == existing().trackingToken &&
@@ -323,7 +349,7 @@ service cloud.firestore {
           incoming().orderId == existing().orderId &&
           incoming().createdAt == existing().createdAt &&
           incoming().updatedAt == request.time) ||
-        (existing().status == 'WAITING_PAYMENT' &&
+        (existing().status in ['WAITING_PAYMENT', 'REJECTED'] &&
           incoming().status == 'WAITING_VERIFICATION' &&
           incoming().paymentStatus == 'PENDING_VERIFICATION' &&
           incoming().orderId == existing().orderId &&
@@ -412,6 +438,23 @@ service cloud.firestore {
         get(/databases/$(database)/documents/order_tracking/$(reviewId)).data.status in ['DELIVERED', 'COMPLETED'];
       allow update: if false;
       allow delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    // Persistent Admin Assets (QRIS / product images stored in Firestore for serverless compatibility)
+    match /uploaded_assets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(assetId) && isValidUploadedAsset(incoming());
+      allow delete: if isAdmin() && isValidId(assetId);
+    }
+
+    // Persistent Buyer Payment Proofs (unguessable ID, linked to existing order, admin-listable only)
+    match /uploaded_proofs/{proofDocId} {
+      allow get: if isValidId(proofDocId);
+      allow list: if isAdmin();
+      allow create: if isValidId(proofDocId) && isValidUploadedProof(incoming()) &&
+        exists(/databases/$(database)/documents/orders/$(incoming().orderId));
+      allow update, delete: if isAdmin() && isValidId(proofDocId);
     }
   }
 }

@@ -44,6 +44,7 @@ import type {
 } from '../types';
 import { HERO_SHOWCASE_IMAGE } from '../lib/demoData';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { safeFetchJson } from '../lib/http';
 import {
   formatDateTime,
   formatIDR,
@@ -572,7 +573,11 @@ function SubmitReviewModal({
     setError('');
     setBusy(true);
     try {
-      const res = await fetch('/api/reviews/verify', {
+      const res = await safeFetchJson<{
+        orderId: string;
+        itemsSummary: string;
+        error?: string;
+      }>('/api/reviews/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -580,14 +585,13 @@ function SubmitReviewModal({
           phoneLast4: phoneLast4.replace(/\D/g, ''),
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Verifikasi pesanan gagal.');
+      if (!res.ok || !res.data) {
+        setError(res.error || 'Verifikasi pesanan gagal.');
         return;
       }
       setVerifiedOrder({
-        orderId: data.orderId,
-        itemsSummary: data.itemsSummary,
+        orderId: res.data.orderId,
+        itemsSummary: res.data.itemsSummary,
       });
     } catch {
       setError('Gagal menghubungi server verifikasi.');
