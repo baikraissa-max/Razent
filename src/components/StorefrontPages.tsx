@@ -54,6 +54,7 @@ import {
   getPaymentStatusTone,
 } from '../lib/format';
 import { ProductCard } from './ProductCard';
+import { HeroBannerCarousel } from './HeroBannerCarousel';
 
 function SafeThumb({
   src,
@@ -142,13 +143,13 @@ export function HomePage({
 
       {/* 2. Hero Banner */}
       <section>
-        <div className="razent-card-elevated rounded-2xl sm:rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center gap-6">
+        <div className="razent-card rounded-[20px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
+          <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-center gap-6">
             <div className="space-y-3">
               <p className="text-xs font-semibold tracking-wider uppercase text-[#FF3030]">
                 {settings.storeName || 'RAZENT.ID'}
               </p>
-              <h1 className="font-display text-2xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-white leading-[1.15]">
+              <h1 className="font-display text-2xl sm:text-4xl lg:text-[40px] font-bold tracking-tight text-white leading-[1.15]">
                 {settings.heroTitle || 'Marketplace Akun Game & Produk Digital'}
               </h1>
               <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-xl">
@@ -179,14 +180,8 @@ export function HomePage({
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative h-52 sm:h-64 lg:h-auto lg:min-h-full bg-[#090909]">
-            <SafeThumb
-              src={settings.heroImageUrl?.trim() || HERO_SHOWCASE_IMAGE}
-              alt="RAZENT.ID Digital Gaming Showcase"
-              className="w-full h-full object-cover lg:absolute lg:inset-0"
-              iconClassName="w-10 h-10 text-[#FF3030]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-l from-transparent via-black/30 to-[#151515]/95 pointer-events-none" />
+          <div className="lg:col-span-6 px-4 pb-5 pt-0 sm:px-6 sm:pb-6 lg:p-8 flex items-center justify-center">
+            <HeroBannerCarousel heroImageUrl={settings.heroImageUrl} />
           </div>
         </div>
       </section>
