@@ -1,13 +1,16 @@
+import { useEffect, useState } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { motion } from 'motion/react';
 import { Home, LayoutGrid, ReceiptText, ShieldCheck, ShoppingCart, User } from 'lucide-react';
-import type { AppPage } from '../types';
+import type { AppPage, PublicSettings } from '../types';
+import { DEFAULT_BRAND_LOGO } from '../lib/demoData';
 
 interface NavbarProps {
   currentPage: AppPage;
   cartCount: number;
   user: FirebaseUser | null;
   isAdmin: boolean;
+  settings?: PublicSettings;
   onLoginGoogle: () => void;
   onLogout: () => void;
   onNavigate: (page: AppPage) => void;
@@ -17,8 +20,30 @@ export function Navbar({
   currentPage,
   cartCount,
   isAdmin,
+  settings,
   onNavigate,
 }: NavbarProps) {
+  const [logoFailed, setLogoFailed] = useState(false);
+
+  const showLogo = settings?.showLogo !== false;
+  const logoSrc = settings?.logoUrl?.trim() || DEFAULT_BRAND_LOGO;
+  const logoSize = settings?.logoSize || 'md';
+  const storeName = settings?.storeName?.trim() || 'RAZENT.ID';
+  const dotIdx = storeName.indexOf('.');
+  const brandMain = dotIdx > 0 ? storeName.slice(0, dotIdx) : storeName;
+  const brandAccent = dotIdx > 0 ? storeName.slice(dotIdx) : '';
+
+  useEffect(() => {
+    setLogoFailed(false);
+  }, [logoSrc]);
+
+  const logoSizeClass =
+    logoSize === 'sm'
+      ? 'w-7 h-7'
+      : logoSize === 'lg'
+      ? 'w-9 h-9 sm:w-10 sm:h-10'
+      : 'w-8 h-8 sm:w-9 sm:h-9';
+
   const bottomTabs: Array<{ id: AppPage; label: string; icon: typeof Home }> = [
     { id: 'home', label: 'Beranda', icon: Home },
     { id: 'catalog', label: 'Produk', icon: LayoutGrid },
@@ -42,16 +67,28 @@ export function Navbar({
 
   return (
     <>
-      {/* Sticky Compact Header: RAZENT.ID Left — Desktop Links Center — Cart Icon w/ Badge Right */}
+      {/* Sticky Compact Header: Logo + RAZENT.ID Left — Desktop Links Center — Cart Icon w/ Badge Right */}
       <header className="sticky top-0 z-40 border-b border-[#292929] bg-[#090909]/95 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-6">
-          {/* Left: RAZENT.ID Wordmark */}
+          {/* Left: Brand Logo & RAZENT.ID Wordmark */}
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="inline-flex items-center font-display text-lg sm:text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3030] rounded-lg"
+            className="inline-flex items-center gap-2.5 font-display text-lg sm:text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3030] rounded-lg"
           >
-            RAZENT<span className="text-[#FF3030]">.ID</span>
+            {showLogo && logoSrc && !logoFailed ? (
+              <img
+                src={logoSrc}
+                alt={storeName}
+                referrerPolicy="no-referrer"
+                onError={() => setLogoFailed(true)}
+                className={`${logoSizeClass} rounded-lg object-cover border border-[#292929] bg-[#090909] shrink-0 block`}
+              />
+            ) : null}
+            <span className="inline-flex items-center leading-none">
+              {brandMain}
+              {brandAccent ? <span className="text-[#FF3030]">{brandAccent}</span> : null}
+            </span>
           </button>
 
           {/* Center: Desktop Navigation (matches the exact 4 core sections + admin if verified) */}

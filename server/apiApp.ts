@@ -975,6 +975,10 @@ export function createApiApp(): Express {
 
       const storeName = String(pub.storeName || 'RAZENT.ID').trim().slice(0, 64) || 'RAZENT.ID';
       const tagline = String(pub.tagline || '').trim().slice(0, 160);
+      const logoUrl = String(pub.logoUrl || '').trim().slice(0, 1000);
+      const rawLogoSize = String(pub.logoSize || 'md').trim();
+      const logoSize = rawLogoSize === 'sm' || rawLogoSize === 'lg' ? rawLogoSize : 'md';
+      const showLogo = pub.showLogo !== false;
       const heroTitle = String(pub.heroTitle || '').trim().slice(0, 140);
       const heroSubtitle = String(pub.heroSubtitle || '').trim().slice(0, 300);
       const heroImageUrl = String(pub.heroImageUrl || '').trim().slice(0, 1000);
@@ -1000,6 +1004,9 @@ export function createApiApp(): Express {
         {
           storeName,
           tagline,
+          logoUrl,
+          logoSize,
+          showLogo,
           heroTitle,
           heroSubtitle,
           heroImageUrl,

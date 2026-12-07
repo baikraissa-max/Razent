@@ -714,6 +714,7 @@ function RazentApp() {
         cartCount={cartCount}
         user={user}
         isAdmin={isAdmin}
+        settings={publicSettings}
         onLoginGoogle={() => void handleLoginGoogle()}
         onLogout={() => void handleLogout()}
         onNavigate={navigate}

@@ -152,6 +152,9 @@ export interface PaymentProofRecord {
 export interface PublicSettings {
   storeName: string;
   tagline: string;
+  logoUrl?: string;
+  logoSize?: 'sm' | 'md' | 'lg';
+  showLogo?: boolean;
   heroTitle?: string;
   heroSubtitle?: string;
   heroImageUrl?: string;

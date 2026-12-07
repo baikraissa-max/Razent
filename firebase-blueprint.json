@@ -151,6 +151,9 @@
       "properties": {
         "storeName": { "type": "string", "minLength": 2, "maxLength": 64 },
         "tagline": { "type": "string", "maxLength": 160 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "logoSize": { "type": "string", "enum": ["sm", "md", "lg"] },
+        "showLogo": { "type": "boolean" },
         "heroTitle": { "type": "string", "maxLength": 140 },
         "heroSubtitle": { "type": "string", "maxLength": 300 },
         "heroImageUrl": { "type": "string", "maxLength": 1000 },

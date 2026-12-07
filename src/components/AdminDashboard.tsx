@@ -64,6 +64,7 @@ import type {
 import { db, handleFirestoreError, OperationType, storage } from '../lib/firebase';
 import { compressImageForUpload, safeFetchJson } from '../lib/http';
 import {
+  DEFAULT_BRAND_LOGO,
   DEFAULT_CATEGORIES,
   DEFAULT_WHATSAPP_TEMPLATE,
   HERO_SHOWCASE_IMAGE,
@@ -185,6 +186,9 @@ export function AdminDashboard({
 
   const [storeName, setStoreName] = useState(publicSettings.storeName);
   const [tagline, setTagline] = useState(publicSettings.tagline);
+  const [logoUrl, setLogoUrl] = useState(publicSettings.logoUrl || DEFAULT_BRAND_LOGO);
+  const [logoSize, setLogoSize] = useState<'sm' | 'md' | 'lg'>(publicSettings.logoSize || 'md');
+  const [showLogo, setShowLogo] = useState(publicSettings.showLogo !== false);
   const [heroTitle, setHeroTitle] = useState(
     publicSettings.heroTitle || 'Marketplace Akun Game & Produk Digital'
   );
@@ -203,6 +207,7 @@ export function AdminDashboard({
   const [savingSettings, setSavingSettings] = useState(false);
 
   const qrisFileRef = useRef<HTMLInputElement | null>(null);
+  const logoFileRef = useRef<HTMLInputElement | null>(null);
   const heroFileRef = useRef<HTMLInputElement | null>(null);
   const productFileRef = useRef<HTMLInputElement | null>(null);
 
@@ -213,6 +218,9 @@ export function AdminDashboard({
     setQrisInstructions(publicSettings.qrisInstructions);
     setStoreName(publicSettings.storeName);
     setTagline(publicSettings.tagline);
+    setLogoUrl(publicSettings.logoUrl || DEFAULT_BRAND_LOGO);
+    setLogoSize(publicSettings.logoSize || 'md');
+    setShowLogo(publicSettings.showLogo !== false);
     setHeroTitle(publicSettings.heroTitle || 'Marketplace Akun Game & Produk Digital');
     setHeroSubtitle(publicSettings.heroSubtitle || '');
     setHeroImageUrl(publicSettings.heroImageUrl || HERO_SHOWCASE_IMAGE);
@@ -810,6 +818,9 @@ export function AdminDashboard({
     const publicPayload = {
       storeName: storeName.trim().slice(0, 64) || 'RAZENT.ID',
       tagline: tagline.trim().slice(0, 160),
+      logoUrl: logoUrl.trim().slice(0, 1000) || DEFAULT_BRAND_LOGO,
+      logoSize,
+      showLogo,
       heroTitle: heroTitle.trim().slice(0, 140),
       heroSubtitle: heroSubtitle.trim().slice(0, 300),
       heroImageUrl: heroImageUrl.trim().slice(0, 1000) || HERO_SHOWCASE_IMAGE,
@@ -2238,6 +2249,123 @@ export function AdminDashboard({
                     onChange={(e) => setTagline(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#090909] border border-[#292929] text-sm text-white focus:border-[#FF3030] focus:outline-none"
                   />
+                </div>
+                <div className="sm:col-span-2 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs text-[#A1A1AA]">
+                      Logo Header Website (Pojok Kiri Atas)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLogoUrl(DEFAULT_BRAND_LOGO);
+                        setLogoSize('md');
+                        setShowLogo(true);
+                      }}
+                      className="text-xs text-[#FF3030] hover:underline"
+                    >
+                      Reset Default
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center bg-[#090909] border border-[#292929] rounded-xl p-3.5">
+                    <div className="sm:col-span-5 flex flex-col gap-3">
+                      <div className="px-3.5 py-3 rounded-lg bg-[#151515] border border-[#292929] flex items-center gap-2.5">
+                        {showLogo && (logoUrl.trim() || DEFAULT_BRAND_LOGO) ? (
+                          <img
+                            src={logoUrl.trim() || DEFAULT_BRAND_LOGO}
+                            alt="Pratinjau Logo Header"
+                            referrerPolicy="no-referrer"
+                            className={`${
+                              logoSize === 'sm'
+                                ? 'w-7 h-7'
+                                : logoSize === 'lg'
+                                ? 'w-10 h-10'
+                                : 'w-8 h-8'
+                            } rounded-lg object-cover border border-[#292929] bg-[#090909] shrink-0`}
+                          />
+                        ) : null}
+                        <span className="font-display text-base font-bold tracking-tight text-white">
+                          {storeName || 'RAZENT.ID'}
+                        </span>
+                      </div>
+                      <label className="inline-flex items-center gap-2 text-xs text-white cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={showLogo}
+                          onChange={(e) => setShowLogo(e.target.checked)}
+                          className="accent-[#FF3030]"
+                        />
+                        <span>Tampilkan logo di sebelah teks</span>
+                      </label>
+                    </div>
+                    <div className="sm:col-span-7 space-y-2.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs text-[#A1A1AA] mr-1">Ukuran:</span>
+                        {(
+                          [
+                            { id: 'sm', label: 'Kecil' },
+                            { id: 'md', label: 'Sedang' },
+                            { id: 'lg', label: 'Besar' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setLogoSize(opt.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                              logoSize === opt.id
+                                ? 'bg-[#FF3030] border-[#FF3030] text-white'
+                                : 'bg-[#151515] border-[#292929] text-[#A1A1AA] hover:text-white'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        ref={logoFileRef}
+                        type="file"
+                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!f) return;
+                          void uploadAdminImage(f, 'logo')
+                            .then((url) => {
+                              setLogoUrl(url);
+                              onNotify(
+                                'success',
+                                'Logo Diunggah',
+                                'Klik Simpan Pengaturan Website untuk menerapkan.'
+                              );
+                            })
+                            .catch((err) =>
+                              onNotify(
+                                'error',
+                                'Upload Logo Gagal',
+                                err instanceof Error ? err.message : String(err)
+                              )
+                            );
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => logoFileRef.current?.click()}
+                        className="w-full py-2.5 px-4 rounded-xl bg-[#151515] hover:bg-[#1f1f1f] border border-[#292929] text-xs font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors"
+                      >
+                        <Upload className="w-4 h-4" />
+                        <span>Upload / Ganti Logo Website</span>
+                      </button>
+                      <input
+                        type="text"
+                        value={logoUrl}
+                        onChange={(e) => setLogoUrl(e.target.value)}
+                        placeholder="https://... atau path aset logo"
+                        className="w-full px-3 py-2 rounded-lg bg-[#151515] border border-[#292929] text-xs font-mono-tabular text-[#A1A1AA] focus:border-[#FF3030] focus:outline-none"
+                      />
+                    </div>
+                  </div>
                 </div>
                 <div className="sm:col-span-2 space-y-1.5">
                   <label className="block text-xs text-[#A1A1AA]">Judul Hero Beranda</label>

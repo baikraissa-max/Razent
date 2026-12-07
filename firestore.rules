@@ -151,9 +151,12 @@ service cloud.firestore {
 
     function isValidPublicSettings(data) {
       return data.keys().hasAll(['storeName', 'tagline', 'supportWhatsapp', 'supportEmail', 'supportHours', 'qrisEnabled', 'qrisImageUrl', 'qrisMerchantName', 'qrisInstructions', 'updatedAt']) &&
-        data.keys().hasOnly(['storeName', 'tagline', 'heroTitle', 'heroSubtitle', 'heroImageUrl', 'announcementText', 'supportWhatsapp', 'supportEmail', 'supportHours', 'qrisEnabled', 'qrisImageUrl', 'qrisMerchantName', 'qrisInstructions', 'updatedAt']) &&
+        data.keys().hasOnly(['storeName', 'tagline', 'logoUrl', 'logoSize', 'showLogo', 'heroTitle', 'heroSubtitle', 'heroImageUrl', 'announcementText', 'supportWhatsapp', 'supportEmail', 'supportHours', 'qrisEnabled', 'qrisImageUrl', 'qrisMerchantName', 'qrisInstructions', 'updatedAt']) &&
         data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 64 &&
         data.tagline is string && data.tagline.size() <= 160 &&
+        (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 1000)) &&
+        (!('logoSize' in data) || data.logoSize in ['sm', 'md', 'lg']) &&
+        (!('showLogo' in data) || data.showLogo is bool) &&
         (!('heroTitle' in data) || (data.heroTitle is string && data.heroTitle.size() <= 140)) &&
         (!('heroSubtitle' in data) || (data.heroSubtitle is string && data.heroSubtitle.size() <= 300)) &&
         (!('heroImageUrl' in data) || (data.heroImageUrl is string && data.heroImageUrl.size() <= 1000)) &&

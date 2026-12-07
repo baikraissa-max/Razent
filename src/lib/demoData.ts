@@ -1,6 +1,7 @@
 import type { Category, PublicSettings } from '../types';
 
 export const HERO_SHOWCASE_IMAGE = '/src/assets/images/hero_gaming_showcase_1796618706283.jpg';
+export const DEFAULT_BRAND_LOGO = '/assets/aistudio/Screenshot_20261208_050129_Claude_289e8702.jpg';
 
 export const DEFAULT_WHATSAPP_TEMPLATE = [
   'RAZENT.ID — PESANAN BARU',
@@ -18,6 +19,9 @@ export const DEFAULT_WHATSAPP_TEMPLATE = [
 export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
   storeName: 'RAZENT.ID',
   tagline: 'Marketplace Akun Game & Produk Digital.',
+  logoUrl: DEFAULT_BRAND_LOGO,
+  logoSize: 'md',
+  showLogo: true,
   heroTitle: 'Marketplace Akun Game & Produk Digital',
   heroSubtitle:
     'Transaksi cepat dan aman untuk akun game pilihan, layanan top up, serta nomor virtual dengan verifikasi QRIS terpusat.',
