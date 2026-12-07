@@ -16,28 +16,41 @@ interface FirebaseAppletConfig {
   storageBucket?: string;
 }
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
+const moduleDir = (() => {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.url) {
+      return path.dirname(fileURLToPath(import.meta.url));
+    }
+  } catch {
+    // Fallback to process.cwd() when compiled to CommonJS
+  }
+  return process.cwd();
+})();
 
 function loadFirebaseConfig(): FirebaseAppletConfig {
   let fileCfg: Partial<FirebaseAppletConfig> = {};
-  try {
-    fileCfg = require('../firebase-applet-config.json') as Partial<FirebaseAppletConfig>;
-  } catch {
-    const candidates = [
-      path.resolve(process.cwd(), 'firebase-applet-config.json'),
-      path.resolve(__dirname, '../firebase-applet-config.json'),
-      path.resolve(__dirname, 'firebase-applet-config.json'),
-    ];
-    for (const candidate of candidates) {
-      if (fs.existsSync(candidate)) {
-        try {
-          fileCfg = JSON.parse(fs.readFileSync(candidate, 'utf-8')) as Partial<FirebaseAppletConfig>;
-          break;
-        } catch {
-          // continue checking next path
-        }
+  const candidates = [
+    path.resolve(process.cwd(), 'firebase-applet-config.json'),
+    path.resolve(moduleDir, '../firebase-applet-config.json'),
+    path.resolve(moduleDir, 'firebase-applet-config.json'),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      try {
+        fileCfg = JSON.parse(fs.readFileSync(candidate, 'utf-8')) as Partial<FirebaseAppletConfig>;
+        break;
+      } catch {
+        // continue checking next path
       }
+    }
+  }
+
+  if (!fileCfg.projectId && typeof import.meta !== 'undefined' && import.meta.url) {
+    try {
+      const req = createRequire(import.meta.url);
+      fileCfg = req('../firebase-applet-config.json') as Partial<FirebaseAppletConfig>;
+    } catch {
+      // Optional fallback when env vars provide Firebase config
     }
   }
 
@@ -62,7 +75,7 @@ const ORDER_SIGNING_SECRET =
 const IS_VERCEL = Boolean(process.env.VERCEL);
 const UPLOADS_ROOT = IS_VERCEL
   ? path.resolve(os.tmpdir(), 'razent-uploads')
-  : path.resolve(__dirname, '../uploads');
+  : path.resolve(moduleDir, '../uploads');
 const PROOFS_DIR = path.resolve(UPLOADS_ROOT, 'proofs');
 const ASSETS_DIR = path.resolve(UPLOADS_ROOT, 'assets');
 
